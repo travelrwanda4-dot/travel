@@ -1,7 +1,9 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, Phone } from "lucide-react";
 import { getServerDictionary } from "@/lib/i18n/server";
+import coastersImg from "../../../public/coasters.png";
 
 const HERO_KEYFRAMES = `
 @keyframes trHeroSlideFade2 {
@@ -86,11 +88,13 @@ export async function HeroSlideshow() {
         }}
         className="absolute inset-0 pointer-events-none"
       >
-        <img
-          src="/coasters.png"
+        <Image
+          src={coastersImg}
           alt={dict.home.hero.slide3Alt}
-          style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center" }}
-          className="w-full h-full object-cover object-center"
+          fill
+          sizes="100vw"
+          placeholder="blur"
+          className="object-cover object-center"
         />
       </div>
 

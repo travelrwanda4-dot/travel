@@ -17,19 +17,34 @@ export async function POST(
   }
 
   const { id } = await params;
-  const reqBody = await req.json();
+
+  let reqBody: Record<string, unknown>;
+  try {
+    reqBody = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
+
   locale = resolveApiLocale(req, reqBody?.locale);
   const dict = getDictionary(locale);
-  const { body } = reqBody;
+  const body = typeof reqBody.body === "string" ? reqBody.body.trim() : "";
 
-  if (!body || !body.trim()) {
+  if (!body) {
     return NextResponse.json(
       { error: dict.admin.apiErrors.noteEmpty },
       { status: 400 }
     );
   }
 
-  const note = repository.addNoteToEnquiry(id, session.email, body.trim());
+  const enquiry = await repository.getEnquiryById(id);
+  if (!enquiry) {
+    return NextResponse.json(
+      { error: dict.admin.apiErrors.enquiryNotFound },
+      { status: 404 }
+    );
+  }
+
+  const note = await repository.addNoteToEnquiry(id, session.email, body);
 
   return NextResponse.json({ success: true, note });
 }

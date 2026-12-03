@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Phone, MapPin, MessageSquare, ArrowRight } from "lucide-react";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -32,7 +33,7 @@ export async function Footer() {
                 style={{ width: "48px", height: "48px", minWidth: "48px", minHeight: "48px" }}
                 className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl overflow-hidden bg-white p-1 shadow-md"
               >
-                <img
+                <Image
                   src="/logo.png"
                   alt={dict.common.logoAlt}
                   width={40}

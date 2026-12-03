@@ -23,8 +23,10 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { locale, dict } = await getServerDictionary();
-  const rawVehicle = repository.getVehicleBySlug(slug);
+  const [{ locale, dict }, rawVehicle] = await Promise.all([
+    getServerDictionary(),
+    repository.getVehicleBySlug(slug),
+  ]);
   if (!rawVehicle) return { title: dict.metadata.vehicleNotFoundTitle };
 
   const vehicle = localizeVehicle(rawVehicle, locale);
@@ -36,15 +38,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function VehicleDetailPage({ params }: Props) {
   const { slug } = await params;
-  const { locale, dict } = await getServerDictionary();
-  const rawVehicle = repository.getVehicleBySlug(slug);
+  const [{ locale, dict }, rawVehicle, categories] = await Promise.all([
+    getServerDictionary(),
+    repository.getVehicleBySlug(slug),
+    repository.getCategories(),
+  ]);
 
   if (!rawVehicle) {
     notFound();
   }
 
   const vehicle = localizeVehicle(rawVehicle, locale);
-  const categories = repository.getCategories();
   const vehicleCats = categories
     .filter((c) => vehicle.categoryIds.includes(c.id))
     .map((c) => localizeCategory(c, locale));
@@ -92,7 +96,7 @@ export default async function VehicleDetailPage({ params }: Props) {
 
           {/* Primary Vehicle Frame */}
           <PlaceholderImage
-            slotId={vehicle.primaryAssetSlot}
+            slotId={vehicle.imageUrl || vehicle.primaryAssetSlot}
             aspectRatioClass="aspect-[3/2]"
             className="shadow-md bg-[#F1F5F9]"
           />

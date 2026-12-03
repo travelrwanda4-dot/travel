@@ -14,8 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PrivacyPage() {
-  const settings = repository.getSettings();
-  const { dict } = await getServerDictionary();
+  const [settings, { dict }] = await Promise.all([
+    repository.getSettings(),
+    getServerDictionary(),
+  ]);
   const pr = dict.privacy;
 
   return (

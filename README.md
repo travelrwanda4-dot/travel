@@ -3,30 +3,23 @@
 
 > “Arrive with confidence. Travel in comfort.”
 
-Built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, and server-side data persistence designed for cloud deployment on Vercel / Node.js and Supabase PostgreSQL.
+Built with **Next.js 16 (App Router + Turbopack)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **Firebase Firestore**, and **Firebase Authentication** (with automatic local JSON fallback for offline development).
 
 ---
 
-## Key Highlights & Design Directives
+## Key Features
 
-1. **Zero Stock or Synthetic AI Images**: Every image across the platform uses an architectural placeholder framework mapped via `src/lib/assets.ts`. Visual frames display exact target file paths, aspect ratios, and dimensions so real fleet photos can be dropped into `/public/images/...` seamlessly.
-2. **Controlled Hospitality Palette**:
-   - Forest Green: `#0B3D2E`
-   - Deeper Green: `#06281E`
-   - Warm Ivory: `#F7F6F2`
-   - Charcoal: `#171D19`
-   - Muted Champagne: `#BCA77B` (used strictly as an accent)
-3. **Structured 4-Step Booking Wizard (`/plan-your-journey`)**:
-   - Step 1: Service Selection (Rental, Airport Transfer, Wedding Convoy, Group Transport, Corporate).
-   - Step 2: Journey Logistics with Africa/Kigali local time validation and conditional fields (e.g. flight number tracking for KGL airport transfers).
-   - Step 3: Contact & Third-Party Traveller Details (book from abroad for family in Rwanda).
-   - Step 4: Summary, Privacy Acknowledgement, Server Idempotency, and Honeypot anti-spam.
-   - Status issued upon save: Non-sequential reference code (e.g. `TRW-20261105-8F3K`) with clear *"Request received — pending confirmation"* notice.
-4. **Administrative Operations Portal (`/admin`)**:
-   - Status workflow (`New` → `Contacted` → `Quoted` → `Confirmed` → `Completed` → `Cancelled`).
-   - Mandatory manual vehicle assignment reminder before confirming reservations.
-   - Private staff notes and immutable status history audit log.
-   - Live readiness checklist tracking SMTP configuration, contact email verification, and placeholder image counts.
+1. **Bilingual Public Experience (`EN` / `FR`)**:
+   - Automatic locale negotiation via `src/proxy.ts` (`?lang=`, `/en`, `/fr`, and `trw_locale` cookie).
+   - Fleet catalog (`/fleet`, `/vehicles`), service showcase (`/services`), airport transfers (`/airport-transfers`), and weddings/events (`/events`).
+2. **Structured Booking & Contact Flows**:
+   - `/plan-your-journey` booking wizard with Zod validation, UUID idempotency, honeypot spam protection, IP rate limiting, non-sequential reference codes (`TRW-YYYYMMDD-XXXX`), and SMTP notifications.
+3. **Administrative Operations & Invoicing Portal (`/admin`)**:
+   - Protected by **Firebase Authentication** (HTTP-only Firebase session cookies + custom claims / Firestore `admins` allowlist) with HMAC-signed local fallback before credentials are added.
+   - Bookings dashboard (Cards, Table, Kanban, Schedule), vehicle/driver assignment, private staff notes, immutable status audit trail, and printable A4 Tax Invoices & Vouchers (`/admin/invoices`).
+4. **Firebase Firestore Database Layer**:
+   - Unified async repository (`src/lib/repository.ts`) automatically switches from `data/store.json` to **Cloud Firestore** as soon as Firebase Admin credentials are configured in `.env.local`.
+   - Includes least-privilege `firestore.rules`, `firestore.indexes.json`, and an idempotent bootstrap script (`scripts/seed-firebase.ts`).
 
 ---
 
@@ -39,25 +32,34 @@ npm run dev
 ```
 Visit `http://localhost:3000` in your browser.
 
-### 2. Access Admin Portal
-- URL: `http://localhost:3000/admin`
-- Email: `admin@travelrwanda.rw`
-- Password: `Rwanda2026!Admin` (Set in `.env.local`)
+### 2. Configure Firebase (Database & Admin Auth)
+Copy `.env.example` to `.env.local` and fill in your Firebase Web SDK (`NEXT_PUBLIC_FIREBASE_*`) and Firebase Admin SDK (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` or `FIREBASE_SERVICE_ACCOUNT_KEY`) credentials.
 
-### 3. Verification & Type Checking
+Then seed Firestore collections and create your initial Firebase Auth admin user:
 ```bash
-# Run TypeScript type check
-npx tsc --noEmit
+# Seed catalog (settings, categories, services, vehicles) + create admin account
+npm run firebase:seed
 
-# Run production build
-npm run build
-
-# Run automated backend & idempotency verification suite
-npx tsx scripts/test-suite.ts
+# Or also migrate existing local data/store.json enquiries & invoices:
+npm run firebase:seed -- --migrate-local
 ```
 
----
+Deploy security rules & indexes from the repo root using the Firebase CLI:
+```bash
+firebase deploy --only firestore:rules,firestore:indexes
+```
 
-## Database Migrations
-Supabase PostgreSQL migrations with least-privilege Row-Level Security (RLS) are located in:
-`supabase/migrations/001_initial_schema.sql`
+### 3. Verification & Checks
+```bash
+# TypeScript type check
+npx tsc --noEmit
+
+# ESLint check
+npm run lint
+
+# Automated backend verification suite
+npm test
+
+# Production build
+npm run build
+```

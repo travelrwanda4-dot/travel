@@ -6,17 +6,23 @@ async function runTests() {
   console.log("=== Travel Rwanda Automated Verification Suite ===");
 
   // Test 1: Seed data and repository integrity
-  const vehicles = repository.getVehicles();
+  const vehicles = await repository.getVehicles();
   console.log(`[PASS] Vehicles loaded: ${vehicles.length} fleet leads.`);
   if (vehicles.length < 5) throw new Error("Expected at least 5 vehicle leads");
 
   // Test 2: Unknown capacity does NOT satisfy capacity filter
-  const fiveSeatVehicles = repository.getVehicles({ minCapacity: 5 });
-  const unknownCapacityInFilter = fiveSeatVehicles.some((v) => v.passengerCapacity === null);
+  const fiveSeatVehicles = await repository.getVehicles({ minCapacity: 5 });
+  const unknownCapacityInFilter = fiveSeatVehicles.some(
+    (v) => v.passengerCapacity === null
+  );
   if (unknownCapacityInFilter) {
-    throw new Error("FAIL: Vehicle with null passenger capacity satisfied capacity filter!");
+    throw new Error(
+      "FAIL: Vehicle with null passenger capacity satisfied capacity filter!"
+    );
   }
-  console.log(`[PASS] Capacity filter correctly excluded null passenger capacity vehicles.`);
+  console.log(
+    "[PASS] Capacity filter correctly excluded null passenger capacity vehicles."
+  );
 
   // Test 3: Validate booking enquiry schema with valid input
   const validPayload = {
@@ -32,19 +38,21 @@ async function runTests() {
     customerName: "Aimable Kayiranga",
     customerEmail: "aimable.kayiranga@example.com",
     customerPhone: "+250 784 000 111",
-    preferredContactMethod: "whatsapp",
+    preferredContactMethod: "whatsapp" as const,
     bookingForSomeoneElse: false,
-    privacyAccepted: true,
+    privacyAccepted: true as const,
   };
 
   const parsed = EnquirySchema.safeParse(validPayload);
   if (!parsed.success) {
-    throw new Error(`FAIL: Valid schema rejected: ${JSON.stringify(parsed.error.issues)}`);
+    throw new Error(
+      `FAIL: Valid schema rejected: ${JSON.stringify(parsed.error.issues)}`
+    );
   }
   console.log("[PASS] Booking Enquiry schema validated clean payload.");
 
   // Test 4: Idempotency & Persistence
-  const enq = repository.createEnquiry({
+  const enq = await repository.createEnquiry({
     id: "test-enq-001",
     referenceCode: "TRW-20261120-TEST",
     idempotencyKey: validPayload.idempotencyKey,
@@ -59,14 +67,14 @@ async function runTests() {
     customerName: validPayload.customerName,
     customerEmail: validPayload.customerEmail,
     customerPhone: validPayload.customerPhone,
-    preferredContactMethod: validPayload.preferredContactMethod as any,
+    preferredContactMethod: validPayload.preferredContactMethod,
     bookingForSomeoneElse: false,
     privacyAccepted: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   });
 
-  const duplicate = repository.createEnquiry({
+  const duplicate = await repository.createEnquiry({
     ...enq,
     id: "test-enq-duplicate",
   });
@@ -74,10 +82,10 @@ async function runTests() {
   if (duplicate.id !== enq.id) {
     throw new Error("FAIL: Idempotent submission created duplicate record!");
   }
-  console.log(`[PASS] Idempotency prevented duplicate enquiry creation.`);
+  console.log("[PASS] Idempotency prevented duplicate enquiry creation.");
 
   // Test 5: Status workflow update & audit trail
-  const updated = repository.updateEnquiryStatus(
+  const updated = await repository.updateEnquiryStatus(
     enq.id,
     "Contacted",
     "admin@travelrwanda.rw",
@@ -88,21 +96,33 @@ async function runTests() {
     throw new Error("FAIL: Status transition failed.");
   }
 
-  const history = repository.getStatusHistoryForEnquiry(enq.id);
+  const history = await repository.getStatusHistoryForEnquiry(enq.id);
   if (history.length < 2) {
     throw new Error("FAIL: Audit history not logged.");
   }
-  console.log(`[PASS] Status update logged audit history entry (${history[0].previousStatus} -> ${history[0].newStatus}).`);
+  console.log(
+    `[PASS] Status update logged audit history entry (${history[0].previousStatus} -> ${history[0].newStatus}).`
+  );
 
   // Test 6: Internal notes privacy
-  repository.addNoteToEnquiry(enq.id, "admin@travelrwanda.rw", "Client arriving on delayed RwandAir flight.");
-  const notes = repository.getNotesForEnquiry(enq.id);
+  await repository.addNoteToEnquiry(
+    enq.id,
+    "admin@travelrwanda.rw",
+    "Client arriving on delayed RwandAir flight."
+  );
+  const notes = await repository.getNotesForEnquiry(enq.id);
   if (notes.length === 0) throw new Error("FAIL: Note not saved.");
   console.log("[PASS] Private staff note stored securely.");
 
   // Test 7: Email notification resilience when unconfigured
   const notifResult = await sendEnquiryNotifications(enq);
-  console.log(`[PASS] Email notification system gracefully handled status (${notifResult.reason || "attempted"}).`);
+  console.log(
+    `[PASS] Email notification system gracefully handled status (${
+      "reason" in notifResult && notifResult.reason
+        ? notifResult.reason
+        : "attempted"
+    }).`
+  );
 
   console.log("\n>>> ALL VERIFICATION CHECKS PASSED SUCCESSFULLY. <<<");
 }

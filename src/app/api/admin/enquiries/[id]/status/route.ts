@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { repository } from "@/lib/repository";
+import { ENQUIRY_STATUSES, type EnquiryStatus } from "@/lib/seed-data";
 import { getDictionary, resolveApiLocale } from "@/lib/i18n";
+
+function isEnquiryStatus(value: unknown): value is EnquiryStatus {
+  return (
+    typeof value === "string" &&
+    (ENQUIRY_STATUSES as readonly string[]).includes(value)
+  );
+}
 
 export async function PATCH(
   req: NextRequest,
@@ -17,15 +25,32 @@ export async function PATCH(
   }
 
   const { id } = await params;
-  const body = await req.json();
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
+
   locale = resolveApiLocale(req, body?.locale);
   const dict = getDictionary(locale);
-  const { status, note } = body;
 
-  const statusesMap: Record<string, string> = dict.admin.bookingsDashboard.statuses;
+  if (!isEnquiryStatus(body.status)) {
+    return NextResponse.json(
+      { error: "Invalid booking status" },
+      { status: 400 }
+    );
+  }
+
+  const status = body.status;
+  const note = typeof body.note === "string" ? body.note.trim() : "";
+
+  const statusesMap: Record<string, string> =
+    dict.admin.bookingsDashboard.statuses;
   const statusLabel = statusesMap[status] || status;
 
-  const updated = repository.updateEnquiryStatus(
+  const updated = await repository.updateEnquiryStatus(
     id,
     status,
     session.email,

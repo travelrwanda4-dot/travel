@@ -5,7 +5,7 @@ import { getAdminSession } from "@/lib/auth";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { repository } from "@/lib/repository";
 import { EnquiryDetailClient } from "@/components/admin/EnquiryDetailClient";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Clock } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -19,46 +19,53 @@ export default async function AdminEnquiryDetailPage({ params }: Props) {
     redirect("/admin/login");
   }
 
-  const { locale, dict } = await getServerDictionary();
-  const { id } = await params;
-  const enquiry = repository.getEnquiryById(id);
+  const [{ locale, dict }, { id }] = await Promise.all([
+    getServerDictionary(),
+    params,
+  ]);
+  const enquiry = await repository.getEnquiryById(id);
 
   if (!enquiry) {
     notFound();
   }
 
-  const history = repository.getStatusHistoryForEnquiry(id);
-  const notes = repository.getNotesForEnquiry(id);
-  const notifications = repository.getNotificationLogsForEnquiry(id);
-  const vehicles = repository.getVehicles();
+  const [history, notes, notifications, vehicles] = await Promise.all([
+    repository.getStatusHistoryForEnquiry(id),
+    repository.getNotesForEnquiry(id),
+    repository.getNotificationLogsForEnquiry(id),
+    repository.getVehicles(),
+  ]);
 
   return (
     <div className="space-y-6">
       {/* Top Breadcrumb & Reference Header */}
-      <div>
+      <div className="space-y-2">
         <Link
           href="/admin"
-          className="inline-flex items-center gap-1.5 text-xs text-[#0B3D2E] hover:text-[#BCA77B] transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0F284E] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>{dict.admin.enquiryDetailPage.backToDashboard}</span>
         </Link>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#BCA77B]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#0F284E]/60">
               {dict.admin.enquiryDetailPage.eyebrow}
             </span>
-            <h1 className="font-display text-3xl font-bold text-[#0B3D2E]">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F284E] tracking-tight">
               {enquiry.referenceCode}
             </h1>
           </div>
-          <div className="text-xs text-[#171D19]/60 font-mono">
-            {dict.admin.enquiryDetailPage.submittedPrefix}{" "}
-            {new Date(enquiry.createdAt).toLocaleString(
-              locale === "fr" ? "fr-FR" : "en-US",
-              { timeZone: "UTC" }
-            )}{" "}
-            {dict.admin.enquiryDetailPage.utcSuffix}
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3 py-1 text-xs text-slate-500 font-mono">
+            <Clock className="h-3.5 w-3.5 text-[#0F284E]" />
+            <span>
+              {dict.admin.enquiryDetailPage.submittedPrefix}
+              {new Date(enquiry.createdAt).toLocaleString(
+                locale === "fr" ? "fr-FR" : "en-US",
+                { timeZone: "Africa/Kigali" }
+              )}{" "}
+              (CAT)
+            </span>
           </div>
         </div>
       </div>

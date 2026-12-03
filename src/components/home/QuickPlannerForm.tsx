@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import type { Vehicle } from "@/lib/seed-data";
-import { getAssetSlot } from "@/lib/assets";
+import { getVehicleAssetSlot } from "@/lib/assets";
 import { localizeAssetSlot, localizeVehicle } from "@/lib/i18n/catalog";
 
 interface QuickPlannerFormProps {
@@ -708,7 +708,7 @@ export function QuickPlannerForm({ vehicles = [] }: QuickPlannerFormProps) {
             {/* Matched Vehicle Cards Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {visibleMatches.map((vehicle, idx) => {
-                const rawSlot = getAssetSlot(vehicle.primaryAssetSlot);
+                const rawSlot = getVehicleAssetSlot(vehicle);
                 const slot = localizeAssetSlot(rawSlot, locale);
                 const imgFailed = brokenImages[slot.publicPath];
 

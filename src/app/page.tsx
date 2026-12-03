@@ -24,6 +24,7 @@ import teaImg from "../../public/tea.png";
 import landcruiserImg from "../../public/landcruiser.png";
 import diaImg from "../../public/dia.png";
 import airportImg from "../../public/airport.png";
+import keyImg from "../../public/key.png";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
 import { CompactTripPlanner } from "@/components/home/CompactTripPlanner";
 import { TestimonialsShowcase } from "@/components/home/TestimonialsShowcase";
@@ -85,8 +86,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const { locale, dict } = await getServerDictionary();
-  const allPublished = repository.getVehicles({ onlyPublished: true });
+  const [{ locale, dict }, allPublished, allEnabledServices] = await Promise.all([
+    getServerDictionary(),
+    repository.getVehicles({ onlyPublished: true }),
+    repository.getServices(true),
+  ]);
   const topFleetLeads = TOP_FEATURED_SHOWCASE.map((item) => {
     const matched = allPublished.find(
       (v) => v.id === item.vehicleId || v.slug === item.fallbackSlug
@@ -99,7 +103,6 @@ export default async function HomePage() {
       image: item.image,
     };
   });
-  const allEnabledServices = repository.getServices(true);
   const homeServiceSlugs = ["car-rental", "airport-transfer", "corporate-transport"];
   const featuredServices = homeServiceSlugs
     .map((slug) => allEnabledServices.find((srv) => srv.slug === slug))
@@ -977,19 +980,13 @@ export default async function HomePage() {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-5 relative overflow-hidden" style={{ minHeight: "340px" }}>
-              <img
-                src="/key.png"
+              <Image
+                src={keyImg}
                 alt={dict.home.closingCta.imageAlt}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  minHeight: "340px",
-                  maxHeight: "480px",
-                  objectFit: "cover",
-                  objectPosition: "center",
-                  display: "block",
-                }}
-                className="w-full h-full object-cover object-center"
+                fill
+                sizes="(max-width: 1024px) 100vw, 42vw"
+                placeholder="blur"
+                className="object-cover object-center"
               />
               <div
                 style={{

@@ -11,7 +11,8 @@ export async function POST(req: NextRequest) {
   let locale = resolveApiLocale(req);
   try {
     // 1. IP Rate Limiting (10 requests per 10 minutes)
-    const ip = req.headers.get("x-forwarded-for") || "local-ip";
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local-ip";
     const now = Date.now();
     const rateData = ipRateLimits.get(ip);
 
@@ -27,12 +28,23 @@ export async function POST(req: NextRequest) {
       ipRateLimits.set(ip, { count: 1, expiresAt: now + 10 * 60 * 1000 });
     }
 
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await req.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json(
+        { error: getDictionary(locale).api.serverErrorEnquiry },
+        { status: 400 }
+      );
+    }
+
     locale = resolveApiLocale(req, body?.locale);
 
     // 2. Honeypot Check (Spam Bot Protection)
-    if (body.website_url && body.website_url.trim().length > 0) {
-      // Silently return fake success to trick spam bots without storing garbage
+    if (
+      typeof body.website_url === "string" &&
+      body.website_url.trim().length > 0
+    ) {
       return NextResponse.json({
         success: true,
         referenceCode: "TRW-SPAM-PROTECTED",
@@ -50,7 +62,9 @@ export async function POST(req: NextRequest) {
     const data = parseResult.data;
 
     // 4. Server-Side Idempotency Check
-    const existing = repository.getEnquiryByIdempotencyKey(data.idempotencyKey);
+    const existing = await repository.getEnquiryByIdempotencyKey(
+      data.idempotencyKey
+    );
     if (existing) {
       return NextResponse.json({
         success: true,
@@ -61,10 +75,14 @@ export async function POST(req: NextRequest) {
 
     // 5. Generate Non-sequential Reference Code (e.g. TRW-20261105-8F3K)
     const dateStamp = data.pickupDate.replace(/-/g, "");
-    const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const randomSuffix = Math.random()
+      .toString(36)
+      .substring(2, 6)
+      .toUpperCase();
     const referenceCode = `TRW-${dateStamp}-${randomSuffix}`;
+    const nowIso = new Date().toISOString();
 
-    const newEnquiry = repository.createEnquiry({
+    const newEnquiry = await repository.createEnquiry({
       id: `enq-${Date.now()}-${randomSuffix.toLowerCase()}`,
       referenceCode,
       idempotencyKey: data.idempotencyKey,
@@ -81,10 +99,14 @@ export async function POST(req: NextRequest) {
         preferredVehicleSlug: data.preferredVehicleSlug,
         airportDirection: data.airportDirection,
         flightNumber: data.flightNumber,
+        flightDateTime: data.flightDateTime,
         eventDate: data.eventDate,
         venues: data.venues,
         approximateGuests: data.approximateGuests,
+        requestedVehicleCategories: data.requestedVehicleCategories,
+        decorationRequested: data.decorationRequested,
         routeItinerarySummary: data.routeItinerarySummary,
+        luggageTransportNotes: data.luggageTransportNotes,
       },
       customerName: data.customerName,
       customerEmail: data.customerEmail,
@@ -95,11 +117,11 @@ export async function POST(req: NextRequest) {
       travellerPhone: data.travellerPhone,
       customerNotes: data.customerNotes,
       privacyAccepted: Boolean(data.privacyAccepted),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     });
 
-    // 6. Trigger Asynchronous Notifications (Email failure will not prevent enquiry save)
+    // 6. Trigger Notifications (Email failure will not prevent enquiry save)
     try {
       await sendEnquiryNotifications(newEnquiry, locale);
     } catch (e) {
@@ -113,7 +135,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Enquiry submission error:", err);
     return NextResponse.json(
       { error: getDictionary(locale).api.serverErrorEnquiry },

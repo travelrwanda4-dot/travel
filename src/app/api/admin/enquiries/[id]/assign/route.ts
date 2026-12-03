@@ -17,10 +17,31 @@ export async function POST(
   }
 
   const { id } = await params;
-  const body = await req.json();
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
+
   locale = resolveApiLocale(req, body?.locale);
   const dict = getDictionary(locale);
-  const { vehicleId, vehicleName, driverName, driverPhone, note } = body;
+
+  const vehicleName =
+    typeof body.vehicleName === "string" ? body.vehicleName.trim() : "";
+  const vehicleId =
+    typeof body.vehicleId === "string" && body.vehicleId.trim()
+      ? body.vehicleId.trim()
+      : "custom-veh";
+  const driverName =
+    typeof body.driverName === "string" ? body.driverName.trim() : undefined;
+  const driverPhone =
+    typeof body.driverPhone === "string" ? body.driverPhone.trim() : undefined;
+  const note =
+    typeof body.note === "string" && body.note.trim()
+      ? body.note.trim()
+      : `${dict.admin.apiErrors.assignedVehiclePrefix}${vehicleName}`;
 
   if (!vehicleName) {
     return NextResponse.json(
@@ -29,14 +50,14 @@ export async function POST(
     );
   }
 
-  const updated = repository.assignVehicleToEnquiry(
+  const updated = await repository.assignVehicleToEnquiry(
     id,
-    vehicleId || "custom-veh",
+    vehicleId,
     vehicleName,
     session.email,
     driverName,
     driverPhone,
-    note || `${dict.admin.apiErrors.assignedVehiclePrefix}${vehicleName}`
+    note
   );
 
   if (!updated) {

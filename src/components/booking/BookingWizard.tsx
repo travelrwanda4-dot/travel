@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Vehicle, ServiceItem } from "@/lib/seed-data";
-import { getAssetSlot } from "@/lib/assets";
+import { getVehicleAssetSlot } from "@/lib/assets";
 import { getServiceVisual } from "@/lib/service-visuals";
 import {
   Check,
@@ -304,7 +304,7 @@ export function BookingWizard({ vehicles, services }: Props) {
     (v) => v.slug === formData.preferredVehicleSlug
   );
   const rawVehicleSlot = selectedVehicle
-    ? getAssetSlot(selectedVehicle.primaryAssetSlot)
+    ? getVehicleAssetSlot(selectedVehicle)
     : null;
   const vehicleSlot = rawVehicleSlot
     ? localizeAssetSlot(rawVehicleSlot, locale)

@@ -1,10 +1,12 @@
 import React from "react";
 import { Metadata } from "next";
+import Image from "next/image";
 import { FleetCatalog } from "@/components/fleet/FleetCatalog";
 import { repository } from "@/lib/repository";
 import { Phone, Calendar, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { getServerDictionary } from "@/lib/i18n/server";
+import manypImg from "../../../public/manyp.png";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getServerDictionary();
@@ -15,9 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function FleetPage() {
-  const { dict } = await getServerDictionary();
-  const vehicles = repository.getVehicles({ onlyPublished: true });
-  const categories = repository.getCategories();
+  const [{ dict }, vehicles, categories] = await Promise.all([
+    getServerDictionary(),
+    repository.getVehicles({ onlyPublished: true }),
+    repository.getCategories(),
+  ]);
   const whatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(dict.fleet.convoyCard.whatsappGreeting)}`;
 
   return (
@@ -80,10 +84,13 @@ export default async function FleetPage() {
             {/* Right Photo Column: Curated high-res multi-vehicle lineup photo */}
             <div className="lg:col-span-5 p-4 sm:p-6 lg:p-8">
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] border border-slate-200 shadow-md group">
-                <img
-                  src="/manyp.png"
+                <Image
+                  src={manypImg}
                   alt={dict.fleet.convoyCard.imageAlt}
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  placeholder="blur"
+                  className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
                 <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2 text-white text-xs">

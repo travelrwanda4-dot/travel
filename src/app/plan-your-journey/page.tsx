@@ -21,14 +21,16 @@ interface PlanYourJourneyPageProps {
 export default async function PlanYourJourneyPage({
   searchParams,
 }: PlanYourJourneyPageProps) {
-  const { locale, dict } = await getServerDictionary();
+  const [{ locale, dict }, params, vehicles, services] = await Promise.all([
+    getServerDictionary(),
+    searchParams,
+    repository.getVehicles({ onlyPublished: true }),
+    repository.getServices(true),
+  ]);
   const p = dict.booking.page;
 
-  const params = await searchParams;
   const serviceSlug = typeof params.service === "string" ? params.service : "";
   const vehicleSlug = typeof params.vehicle === "string" ? params.vehicle : "";
-  const vehicles = repository.getVehicles({ onlyPublished: true });
-  const services = repository.getServices(true);
   const rawService = services.find((s) => s.slug === serviceSlug);
   const rawVehicle = vehicles.find((v) => v.slug === vehicleSlug);
   const preselectedService = rawService ? localizeService(rawService, locale) : undefined;

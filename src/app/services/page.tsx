@@ -22,8 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ServicesPage() {
-  const { dict } = await getServerDictionary();
-  const services = repository.getServices(true);
+  const [{ dict }, services] = await Promise.all([
+    getServerDictionary(),
+    repository.getServices(true),
+  ]);
   const standardIcons = [Clock, ShieldCheck, Sparkles];
   const whatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(dict.servicesPage.whatsappGreeting)}`;
 

@@ -273,16 +273,58 @@ export const ASSET_SLOTS: Record<string, AssetSlot> = {
 };
 
 export function getAssetSlot(slotId: string): AssetSlot {
-  return (
-    ASSET_SLOTS[slotId] || {
+  if (ASSET_SLOTS[slotId]) {
+    return ASSET_SLOTS[slotId];
+  }
+
+  if (
+    slotId.startsWith("https://") ||
+    slotId.startsWith("http://") ||
+    slotId.startsWith("/")
+  ) {
+    return {
       id: slotId,
-      title: "Custom Image Slot",
-      publicPath: `/images/custom/${slotId}.jpg`,
-      aspectRatio: "16/10",
-      recommendedSize: "1600x1000px",
-      alt: "Travel Rwanda transport vehicle or service",
+      title: "Fleet Vehicle Photo",
+      publicPath: slotId,
+      aspectRatio: "3/2",
+      recommendedSize: "1500x1000px (3:2)",
+      alt: "Travel Rwanda transport vehicle",
       category: "fleet",
-      description: "Custom visual slot for company fleet photo.",
-    }
-  );
+      description: "Uploaded vehicle photo.",
+    };
+  }
+
+  return {
+    id: slotId,
+    title: "Custom Image Slot",
+    publicPath: `/images/custom/${slotId}.jpg`,
+    aspectRatio: "16/10",
+    recommendedSize: "1600x1000px",
+    alt: "Travel Rwanda transport vehicle or service",
+    category: "fleet",
+    description: "Custom visual slot for company fleet photo.",
+  };
+}
+
+export function getVehicleAssetSlot(vehicle: {
+  primaryAssetSlot: string;
+  imageUrl?: string | null;
+  name?: string;
+}): AssetSlot {
+  if (vehicle.imageUrl && vehicle.imageUrl.trim().length > 0) {
+    return {
+      id: vehicle.primaryAssetSlot || "cloudinary-vehicle",
+      title: vehicle.name || "Fleet Vehicle",
+      publicPath: vehicle.imageUrl.trim(),
+      aspectRatio: "3/2",
+      recommendedSize: "1500x1000px (3:2)",
+      alt: vehicle.name
+        ? `${vehicle.name} — Travel Rwanda`
+        : "Travel Rwanda transport vehicle",
+      category: "fleet",
+      description: "Vehicle image stored on Cloudinary.",
+    };
+  }
+
+  return getAssetSlot(vehicle.primaryAssetSlot);
 }

@@ -17,9 +17,11 @@ export default async function AdminEnquiriesListPage({ searchParams }: Props) {
   }
 
   const { status, search } = await searchParams;
-  const enquiries = repository.getEnquiries({ status, search });
-  const vehicles = repository.getVehicles();
-  const services = repository.getServices(false);
+  const [enquiries, vehicles, services] = await Promise.all([
+    repository.getEnquiries(),
+    repository.getVehicles(),
+    repository.getServices(false),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -28,6 +30,8 @@ export default async function AdminEnquiriesListPage({ searchParams }: Props) {
         vehicles={vehicles}
         services={services}
         adminEmail={session.email}
+        initialStatus={status}
+        initialSearch={search}
       />
     </div>
   );

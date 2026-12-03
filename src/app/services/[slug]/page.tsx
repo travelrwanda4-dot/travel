@@ -27,10 +27,11 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { locale, dict } = await getServerDictionary();
-  const rawService = repository
-    .getServices(true)
-    .find((s) => s.slug === slug);
+  const [{ locale, dict }, enabledServices] = await Promise.all([
+    getServerDictionary(),
+    repository.getServices(true),
+  ]);
+  const rawService = enabledServices.find((s) => s.slug === slug);
 
   if (!rawService) {
     return { title: dict.metadata.serviceNotFoundTitle };
@@ -45,8 +46,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ServiceDetailPage({ params }: Props) {
   const { slug } = await params;
-  const { locale, dict } = await getServerDictionary();
-  const enabledServices = repository.getServices(true);
+  const [{ locale, dict }, enabledServices, publishedVehicles] =
+    await Promise.all([
+      getServerDictionary(),
+      repository.getServices(true),
+      repository.getVehicles({ onlyPublished: true }),
+    ]);
   const serviceIndex = enabledServices.findIndex((s) => s.slug === slug);
   const rawService = enabledServices[serviceIndex];
 
@@ -60,8 +65,7 @@ export default async function ServiceDetailPage({ params }: Props) {
     service.slug,
     locale
   );
-  const matchingVehicles = repository
-    .getVehicles({ onlyPublished: true })
+  const matchingVehicles = publishedVehicles
     .filter((v) => v.confirmedServices.includes(service.slug))
     .map((v) => localizeVehicle(v, locale));
 
@@ -235,7 +239,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                   <div>
                     <div className="overflow-hidden rounded-2xl">
                       <PlaceholderImage
-                        slotId={vehicle.primaryAssetSlot}
+                        slotId={vehicle.imageUrl || vehicle.primaryAssetSlot}
                         aspectRatioClass="aspect-[3/2]"
                         className="group-hover:scale-105 transition-transform duration-500 bg-[#F1F5F9]"
                         showDetails={false}

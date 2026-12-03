@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { MobileNavDrawer } from "./MobileNavDrawer";
 import { DesktopNav } from "./DesktopNav";
 import { HeaderActions } from "./HeaderActions";
@@ -26,11 +27,12 @@ export async function Header() {
             style={{ width: "44px", height: "44px", minWidth: "44px", minHeight: "44px" }}
             className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl overflow-hidden bg-white shadow-xs ring-1 ring-[#E2E8F0] transition-transform group-hover:scale-105"
           >
-            <img
+            <Image
               src="/logo.png"
               alt={dict.common.logoAlt}
               width={40}
               height={40}
+              priority
               style={{
                 width: "40px",
                 height: "40px",

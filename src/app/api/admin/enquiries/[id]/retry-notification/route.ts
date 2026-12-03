@@ -10,7 +10,7 @@ export async function POST(
 ) {
   let bodyLocale: unknown;
   try {
-    const body = await req.json();
+    const body = (await req.json()) as { locale?: unknown };
     bodyLocale = body?.locale;
   } catch {
     // Optional JSON body
@@ -19,14 +19,20 @@ export async function POST(
   const dict = getDictionary(locale);
   const session = await getAdminSession();
   if (!session) {
-    return NextResponse.json({ error: dict.admin.apiErrors.unauthorized }, { status: 401 });
+    return NextResponse.json(
+      { error: dict.admin.apiErrors.unauthorized },
+      { status: 401 }
+    );
   }
 
   const { id } = await params;
-  const enquiry = repository.getEnquiryById(id);
+  const enquiry = await repository.getEnquiryById(id);
 
   if (!enquiry) {
-    return NextResponse.json({ error: dict.admin.apiErrors.enquiryNotFound }, { status: 404 });
+    return NextResponse.json(
+      { error: dict.admin.apiErrors.enquiryNotFound },
+      { status: 404 }
+    );
   }
 
   const result = await sendEnquiryNotifications(enquiry, locale);

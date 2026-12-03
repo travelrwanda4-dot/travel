@@ -12,10 +12,12 @@ export default async function AdminInvoicesPage() {
     redirect("/admin/login");
   }
 
-  const invoices = repository.getInvoices();
-  const vehicles = repository.getVehicles();
-  const services = repository.getServices(false);
-  const enquiries = repository.getEnquiries();
+  const [invoices, vehicles, services, enquiries] = await Promise.all([
+    repository.getInvoices(),
+    repository.getVehicles(),
+    repository.getServices(false),
+    repository.getEnquiries(),
+  ]);
 
   return (
     <div className="space-y-6">

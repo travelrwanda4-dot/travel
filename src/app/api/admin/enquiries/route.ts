@@ -1,21 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { repository } from "@/lib/repository";
-import { EnquiryRecord } from "@/lib/seed-data";
+import {
+  ENQUIRY_STATUSES,
+  type EnquiryRecord,
+  type EnquiryStatus,
+  type ServiceSpecificData,
+} from "@/lib/seed-data";
 import { getDictionary, resolveApiLocale } from "@/lib/i18n";
+
+function isEnquiryStatus(value: unknown): value is EnquiryStatus {
+  return (
+    typeof value === "string" &&
+    (ENQUIRY_STATUSES as readonly string[]).includes(value)
+  );
+}
 
 export async function GET(req: NextRequest) {
   const dict = getDictionary(resolveApiLocale(req));
   const session = await getAdminSession();
   if (!session) {
-    return NextResponse.json({ error: dict.admin.apiErrors.unauthorized }, { status: 401 });
+    return NextResponse.json(
+      { error: dict.admin.apiErrors.unauthorized },
+      { status: 401 }
+    );
   }
 
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status") || undefined;
   const search = searchParams.get("search") || undefined;
 
-  const enquiries = repository.getEnquiries({ status, search });
+  const enquiries = await repository.getEnquiries({ status, search });
   return NextResponse.json({ enquiries });
 }
 
@@ -30,74 +45,151 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body = (await req.json()) as Record<string, unknown>;
     locale = resolveApiLocale(req, body?.locale);
     const dict = getDictionary(locale);
 
-    if (!body.customerName || !body.customerPhone || !body.pickupLocation || !body.pickupDate) {
+    const customerName =
+      typeof body.customerName === "string" ? body.customerName.trim() : "";
+    const customerPhone =
+      typeof body.customerPhone === "string" ? body.customerPhone.trim() : "";
+    const pickupLocation =
+      typeof body.pickupLocation === "string" ? body.pickupLocation.trim() : "";
+    const pickupDate =
+      typeof body.pickupDate === "string" ? body.pickupDate.trim() : "";
+
+    if (!customerName || !customerPhone || !pickupLocation || !pickupDate) {
       return NextResponse.json(
         { error: dict.admin.apiErrors.missingRequiredBookingFields },
         { status: 400 }
       );
     }
 
-    const dateStamp = (body.pickupDate || new Date().toISOString().slice(0, 10)).replace(/-/g, "");
-    const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const dateStamp = pickupDate.replace(/-/g, "");
+    const randomSuffix = Math.random()
+      .toString(36)
+      .substring(2, 6)
+      .toUpperCase();
     const referenceCode = `TRW-${dateStamp}-${randomSuffix}`;
     const nowIso = new Date().toISOString();
+
+    const rawContact = body.preferredContactMethod;
+    const preferredContactMethod: "whatsapp" | "phone" | "email" =
+      rawContact === "phone" || rawContact === "email" ? rawContact : "whatsapp";
+
+    const status: EnquiryStatus = isEnquiryStatus(body.status)
+      ? body.status
+      : "Confirmed";
+
+    const assignedVehicleId =
+      typeof body.assignedVehicleId === "string" && body.assignedVehicleId.trim()
+        ? body.assignedVehicleId.trim()
+        : null;
+    const assignedVehicleName =
+      typeof body.assignedVehicleName === "string" &&
+      body.assignedVehicleName.trim()
+        ? body.assignedVehicleName.trim()
+        : null;
+    const driverName =
+      typeof body.driverName === "string" && body.driverName.trim()
+        ? body.driverName.trim()
+        : null;
+    const driverPhone =
+      typeof body.driverPhone === "string" && body.driverPhone.trim()
+        ? body.driverPhone.trim()
+        : null;
 
     const newRecord: EnquiryRecord = {
       id: `enq-${Date.now()}-${randomSuffix.toLowerCase()}`,
       referenceCode,
-      idempotencyKey: body.idempotencyKey || `admin-${Date.now()}-${randomSuffix}`,
-      serviceType: body.serviceType || "car-rental",
-      status: body.status || "Confirmed",
-      pickupLocation: body.pickupLocation,
-      dropoffLocation: body.dropoffLocation || "",
-      pickupDate: body.pickupDate,
-      pickupTime: body.pickupTime || "09:00",
-      returnDate: body.returnDate || null,
-      returnTime: body.returnTime || null,
-      passengerCount: Number(body.passengerCount) || 1,
-      serviceSpecificData: body.serviceSpecificData || {},
-      customerName: body.customerName,
-      customerEmail: body.customerEmail || "walkin@travelrwanda.rw",
-      customerPhone: body.customerPhone,
-      preferredContactMethod: body.preferredContactMethod || "whatsapp",
+      idempotencyKey:
+        typeof body.idempotencyKey === "string" && body.idempotencyKey.trim()
+          ? body.idempotencyKey.trim()
+          : `admin-${Date.now()}-${randomSuffix}`,
+      serviceType:
+        typeof body.serviceType === "string" && body.serviceType.trim()
+          ? body.serviceType.trim()
+          : "car-rental",
+      status,
+      pickupLocation,
+      dropoffLocation:
+        typeof body.dropoffLocation === "string" ? body.dropoffLocation.trim() : "",
+      pickupDate,
+      pickupTime:
+        typeof body.pickupTime === "string" && body.pickupTime.trim()
+          ? body.pickupTime.trim()
+          : "09:00",
+      returnDate:
+        typeof body.returnDate === "string" && body.returnDate.trim()
+          ? body.returnDate.trim()
+          : null,
+      returnTime:
+        typeof body.returnTime === "string" && body.returnTime.trim()
+          ? body.returnTime.trim()
+          : null,
+      passengerCount: Math.max(1, Number(body.passengerCount) || 1),
+      serviceSpecificData:
+        body.serviceSpecificData &&
+        typeof body.serviceSpecificData === "object" &&
+        !Array.isArray(body.serviceSpecificData)
+          ? (body.serviceSpecificData as ServiceSpecificData)
+          : {},
+      customerName,
+      customerEmail:
+        typeof body.customerEmail === "string" && body.customerEmail.trim()
+          ? body.customerEmail.trim()
+          : "walkin@travelrwanda.rw",
+      customerPhone,
+      preferredContactMethod,
       bookingForSomeoneElse: Boolean(body.bookingForSomeoneElse),
-      travellerName: body.travellerName || null,
-      travellerPhone: body.travellerPhone || null,
-      customerNotes: body.customerNotes || null,
+      travellerName:
+        typeof body.travellerName === "string" && body.travellerName.trim()
+          ? body.travellerName.trim()
+          : null,
+      travellerPhone:
+        typeof body.travellerPhone === "string" && body.travellerPhone.trim()
+          ? body.travellerPhone.trim()
+          : null,
+      customerNotes:
+        typeof body.customerNotes === "string" && body.customerNotes.trim()
+          ? body.customerNotes.trim()
+          : null,
       privacyAccepted: true,
-      assignedVehicleId: body.assignedVehicleId || null,
-      assignedVehicleName: body.assignedVehicleName || null,
-      driverName: body.driverName || null,
-      driverPhone: body.driverPhone || null,
-      quotedPriceRwf: body.quotedPriceRwf ? Number(body.quotedPriceRwf) : null,
+      assignedVehicleId,
+      assignedVehicleName,
+      driverName,
+      driverPhone,
+      quotedPriceRwf:
+        body.quotedPriceRwf !== undefined &&
+        body.quotedPriceRwf !== null &&
+        body.quotedPriceRwf !== ""
+          ? Number(body.quotedPriceRwf)
+          : null,
       createdAt: nowIso,
       updatedAt: nowIso,
     };
 
-    const saved = repository.createEnquiry(newRecord);
+    const saved = await repository.createEnquiry(newRecord);
 
-    // If a vehicle was assigned at creation time, add a status history note
-    if (body.assignedVehicleName) {
-      repository.assignVehicleToEnquiry(
+    if (assignedVehicleName) {
+      const assigned = await repository.assignVehicleToEnquiry(
         saved.id,
-        body.assignedVehicleId || "custom",
-        body.assignedVehicleName,
+        assignedVehicleId || "custom",
+        assignedVehicleName,
         session.email,
-        body.driverName,
-        body.driverPhone,
-        `${dict.admin.apiErrors.bookingCreatedNotePrefix}${body.assignedVehicleName}`
+        driverName || undefined,
+        driverPhone || undefined,
+        `${dict.admin.apiErrors.bookingCreatedNotePrefix}${assignedVehicleName}`
       );
+      return NextResponse.json({ success: true, enquiry: assigned || saved });
     }
 
     return NextResponse.json({ success: true, enquiry: saved });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || getDictionary(locale).admin.apiErrors.failedCreateBooking },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : getDictionary(locale).admin.apiErrors.failedCreateBooking;
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

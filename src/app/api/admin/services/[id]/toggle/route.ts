@@ -17,12 +17,27 @@ export async function POST(
   }
 
   const { id } = await params;
-  const body = await req.json();
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
+
   locale = resolveApiLocale(req, body?.locale);
   const dict = getDictionary(locale);
-  const { isEnabled } = body;
 
-  const updated = repository.updateService(id, { isEnabled });
+  if (typeof body.isEnabled !== "boolean") {
+    return NextResponse.json(
+      { error: "isEnabled must be a boolean" },
+      { status: 400 }
+    );
+  }
+
+  const updated = await repository.updateService(id, {
+    isEnabled: body.isEnabled,
+  });
   if (!updated) {
     return NextResponse.json(
       { error: dict.admin.apiErrors.serviceNotFound },

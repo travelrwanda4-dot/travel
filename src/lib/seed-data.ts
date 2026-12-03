@@ -15,10 +15,14 @@ export interface Vehicle {
   includedItems: string[];
   excludedItems: string[];
   primaryAssetSlot: string;
+  imageUrl?: string | null; // Cloudinary secure_url or custom image URL
+  cloudinaryPublicId?: string | null; // Cloudinary public_id for asset cleanup
   isPublished: boolean; // Default false for unverified leads
   isFeatured: boolean;
   isArchived: boolean;
   isDemoSample: boolean; // Flagged sample for demonstration
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ServiceItem {
@@ -54,12 +58,48 @@ export interface SiteSettings {
   demoModeActive: boolean;
 }
 
+export type EnquiryStatus =
+  | "New"
+  | "Contacted"
+  | "Quoted"
+  | "Confirmed"
+  | "Completed"
+  | "Cancelled";
+
+export const ENQUIRY_STATUSES: readonly EnquiryStatus[] = [
+  "New",
+  "Contacted",
+  "Quoted",
+  "Confirmed",
+  "Completed",
+  "Cancelled",
+] as const;
+
+export interface ServiceSpecificData {
+  preferredVehicleSlug?: string | null;
+  airportDirection?: "arrival" | "departure" | null;
+  flightNumber?: string | null;
+  flightDateTime?: string | null;
+  eventDate?: string | null;
+  venues?: string | null;
+  approximateGuests?: number | null;
+  requestedVehicleCategories?: string[];
+  decorationRequested?: boolean;
+  routeItinerarySummary?: string | null;
+  luggageTransportNotes?: string | null;
+  organizationName?: string | null;
+  source?: string;
+  topic?: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
 export interface EnquiryRecord {
   id: string;
   referenceCode: string; // e.g. TRW-20261105-8F3K
   idempotencyKey: string;
   serviceType: string;
-  status: "New" | "Contacted" | "Quoted" | "Confirmed" | "Completed" | "Cancelled";
+  status: EnquiryStatus;
   pickupLocation: string;
   dropoffLocation?: string;
   pickupDate: string;
@@ -67,7 +107,7 @@ export interface EnquiryRecord {
   returnDate?: string | null;
   returnTime?: string | null;
   passengerCount: number;
-  serviceSpecificData: Record<string, any>;
+  serviceSpecificData: ServiceSpecificData;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -84,6 +124,16 @@ export interface EnquiryRecord {
   driverName?: string | null;
   driverPhone?: string | null;
   quotedPriceRwf?: number | null;
+}
+
+export interface AdminProfile {
+  uid: string;
+  email: string;
+  displayName?: string | null;
+  role: "admin" | "superadmin";
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface StatusHistoryItem {
@@ -123,6 +173,23 @@ export interface InvoiceLineItem {
   totalRwf: number;
 }
 
+export type InvoiceStatus =
+  | "Draft"
+  | "Issued"
+  | "Paid"
+  | "Partially Paid"
+  | "Overdue"
+  | "Cancelled";
+
+export const INVOICE_STATUSES: readonly InvoiceStatus[] = [
+  "Draft",
+  "Issued",
+  "Paid",
+  "Partially Paid",
+  "Overdue",
+  "Cancelled",
+] as const;
+
 export interface InvoiceRecord {
   id: string;
   invoiceNumber: string; // e.g. INV-202611-0001
@@ -130,7 +197,7 @@ export interface InvoiceRecord {
   referenceCode?: string | null;
   issueDate: string; // YYYY-MM-DD
   dueDate: string; // YYYY-MM-DD
-  status: "Draft" | "Issued" | "Paid" | "Partially Paid" | "Overdue" | "Cancelled";
+  status: InvoiceStatus;
 
   // Client Details
   clientName: string;

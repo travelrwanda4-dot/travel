@@ -114,3 +114,55 @@ a, button, input, select, textarea, label, [role="button"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Official Invoice Clean A4 Print Mode */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  header,
+  footer,
+  aside,
+  nav {
+    display: none !important;
+  }
+
+  body.invoice-print-active * {
+    visibility: hidden !important;
+  }
+
+  body.invoice-print-active #invoice-print-portal,
+  body.invoice-print-active #invoice-print-portal * {
+    visibility: visible !important;
+  }
+
+  body.invoice-print-active #invoice-print-portal {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

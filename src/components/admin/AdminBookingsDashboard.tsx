@@ -1,13 +1,28 @@
 "use client";
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { EnquiryRecord, Vehicle, ServiceItem, InvoiceRecord } from "@/lib/seed-data";
+import {
+  EnquiryRecord,
+  Vehicle,
+  ServiceItem,
+  InvoiceRecord,
+} from "@/lib/seed-data";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { getServiceLabelBySlug } from "@/lib/i18n";
 import { localizeService, localizeVehicle } from "@/lib/i18n/catalog";
 import { InvoiceModal } from "./InvoiceModal";
+import {
+  AdminModal,
+  AdminToast,
+  copyTextSafely,
+  downloadCsvFile,
+  getKigaliDateAnchors,
+  getSafeDayDiff,
+  useAdminToast,
+  useSyncedState,
+} from "./AdminUi";
 import {
   Car,
   Plane,
@@ -15,15 +30,13 @@ import {
   Sparkles,
   Clock,
   Calendar,
-  Phone,
   MessageSquare,
-  CheckCircle,
+  CheckCircle2,
   AlertTriangle,
   Search,
   Plus,
   Download,
   Receipt,
-  UserCheck,
   Briefcase,
   Copy,
   RefreshCw,
@@ -34,6 +47,12 @@ import {
   CalendarDays,
   ShieldAlert,
   ArrowRight,
+  Phone,
+  StickyNote,
+  MapPin,
+  Loader2,
+  Inbox,
+  RotateCcw,
 } from "lucide-react";
 
 interface Props {
@@ -41,20 +60,177 @@ interface Props {
   vehicles: Vehicle[];
   services: ServiceItem[];
   adminEmail: string;
+  initialStatus?: string;
+  initialSearch?: string;
 }
 
 type ViewMode = "cards" | "table" | "kanban" | "schedule";
+type SortBy = "pickupAsc" | "pickupDesc" | "createdDesc" | "passengers";
+
+const CUSTOM_VEHICLE_SENTINEL = "__custom__";
+
+function getErrMsg(err: unknown, fallback = "Unexpected error"): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+function stripLeadingPlus(text: string): string {
+  return text.replace(/^\+\s*/, "");
+}
+
+function createEmptyNewBooking(defaultPickup: string, todayYmd: string) {
+  return {
+    customerName: "",
+    customerPhone: "",
+    customerEmail: "",
+    preferredContactMethod: "whatsapp" as "whatsapp" | "phone" | "email",
+    serviceType: "car-rental",
+    status: "Confirmed" as EnquiryRecord["status"],
+    pickupLocation: defaultPickup,
+    dropoffLocation: "",
+    pickupDate: todayYmd,
+    pickupTime: "10:00",
+    returnDate: "",
+    returnTime: "10:00",
+    passengerCount: 1,
+    assignedVehicleId: "",
+    assignedVehicleName: "",
+    driverName: "",
+    driverPhone: "",
+    quotedPriceRwf: "",
+    flightNumber: "",
+    customerNotes: "",
+    bookingForSomeoneElse: false,
+    travellerName: "",
+    travellerPhone: "",
+  };
+}
+
+function filterAndSortEnquiries(params: {
+  enquiries: EnquiryRecord[];
+  vehicles: Vehicle[];
+  locale: "en" | "fr";
+  searchQuery: string;
+  statusFilter: string;
+  serviceFilter: string;
+  assignmentFilter: string;
+  dateFilter: string;
+  sortBy: SortBy;
+  today: string;
+  next7Days: string;
+}): EnquiryRecord[] {
+  const {
+    enquiries,
+    vehicles,
+    locale,
+    searchQuery,
+    statusFilter,
+    serviceFilter,
+    assignmentFilter,
+    dateFilter,
+    sortBy,
+    today,
+    next7Days,
+  } = params;
+
+  const getLocalizedVehicle = (rawName?: string | null) => {
+    if (!rawName) return "";
+    const matched = vehicles.find((v) => v.name === rawName);
+    return matched ? localizeVehicle(matched, locale).name : rawName;
+  };
+
+  let result = [...enquiries];
+
+  if (searchQuery.trim()) {
+    const q = searchQuery.toLowerCase().trim();
+    result = result.filter((e) => {
+      const localizedVehicleName = getLocalizedVehicle(e.assignedVehicleName);
+      const flight =
+        typeof e.serviceSpecificData?.flightNumber === "string"
+          ? e.serviceSpecificData.flightNumber
+          : "";
+      return (
+        e.referenceCode.toLowerCase().includes(q) ||
+        e.customerName.toLowerCase().includes(q) ||
+        e.customerPhone.toLowerCase().includes(q) ||
+        e.customerEmail.toLowerCase().includes(q) ||
+        e.pickupLocation.toLowerCase().includes(q) ||
+        (e.dropoffLocation && e.dropoffLocation.toLowerCase().includes(q)) ||
+        (e.assignedVehicleName &&
+          e.assignedVehicleName.toLowerCase().includes(q)) ||
+        (localizedVehicleName &&
+          localizedVehicleName.toLowerCase().includes(q)) ||
+        (flight && flight.toLowerCase().includes(q))
+      );
+    });
+  }
+
+  if (statusFilter !== "all") {
+    result = result.filter(
+      (e) => e.status.toLowerCase() === statusFilter.toLowerCase()
+    );
+  }
+
+  if (serviceFilter !== "all") {
+    result = result.filter(
+      (e) => e.serviceType.toLowerCase() === serviceFilter.toLowerCase()
+    );
+  }
+
+  if (assignmentFilter === "assigned") {
+    result = result.filter((e) => Boolean(e.assignedVehicleName));
+  } else if (assignmentFilter === "unassigned") {
+    result = result.filter(
+      (e) =>
+        !e.assignedVehicleName &&
+        e.status !== "Cancelled" &&
+        e.status !== "Completed"
+    );
+  }
+
+  if (dateFilter === "today") {
+    result = result.filter((e) => e.pickupDate === today);
+  } else if (dateFilter === "upcoming7") {
+    result = result.filter(
+      (e) => e.pickupDate >= today && e.pickupDate <= next7Days
+    );
+  } else if (dateFilter === "past") {
+    result = result.filter((e) => e.pickupDate < today);
+  }
+
+  return [...result].sort((a, b) => {
+    if (sortBy === "pickupAsc") {
+      return `${a.pickupDate} ${a.pickupTime}`.localeCompare(
+        `${b.pickupDate} ${b.pickupTime}`
+      );
+    }
+    if (sortBy === "pickupDesc") {
+      return `${b.pickupDate} ${b.pickupTime}`.localeCompare(
+        `${a.pickupDate} ${a.pickupTime}`
+      );
+    }
+    if (sortBy === "createdDesc") {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }
+    if (sortBy === "passengers") {
+      return b.passengerCount - a.passengerCount;
+    }
+    return 0;
+  });
+}
 
 export function AdminBookingsDashboard({
   initialEnquiries,
   vehicles,
   services,
+  initialStatus,
+  initialSearch,
 }: Props) {
   const router = useRouter();
   const { locale, dict } = useI18n();
   const db = dict.admin.bookingsDashboard;
   const ed = dict.admin.enquiryDetailClient;
   const dateLocale = locale === "fr" ? "fr-FR" : "en-US";
+  const { toast, showToast, dismissToast } = useAdminToast();
 
   const getDisplayVehicleName = useCallback(
     (rawName?: string | null) => {
@@ -65,28 +241,56 @@ export function AdminBookingsDashboard({
     [vehicles, locale]
   );
 
-  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>(initialEnquiries);
+  const [enquiries, setEnquiries] = useSyncedState<EnquiryRecord[]>(initialEnquiries);
+  const [dateAnchors] = useState(getKigaliDateAnchors);
+  const [kigaliClock, setKigaliClock] = useState<string>("");
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("cards");
 
+  // Live Kigali clock (client-only to prevent hydration mismatch)
+  useEffect(() => {
+    const updateClock = () => {
+      try {
+        const formatted = new Intl.DateTimeFormat(
+          locale === "fr" ? "fr-FR" : "en-GB",
+          {
+            timeZone: "Africa/Kigali",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }
+        ).format(new Date());
+        setKigaliClock(`${formatted} CAT`);
+      } catch {
+        setKigaliClock("CAT");
+      }
+    };
+    updateClock();
+    const interval = setInterval(updateClock, 30000);
+    return () => clearInterval(interval);
+  }, [locale]);
+
   // Filters & Search
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState(initialSearch || "");
+  const [statusFilter, setStatusFilter] = useState<string>(
+    initialStatus || "all"
+  );
   const [serviceFilter, setServiceFilter] = useState<string>("all");
   const [assignmentFilter, setAssignmentFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<"pickupAsc" | "pickupDesc" | "createdDesc" | "passengers">("pickupAsc");
-
-  // Notification Toast
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<SortBy>("createdDesc");
 
   // Modals state
   const [isNewBookingModalOpen, setIsNewBookingModalOpen] = useState(false);
-  const [assigningEnquiry, setAssigningEnquiry] = useState<EnquiryRecord | null>(null);
-  const [quickNoteEnquiry, setQuickNoteEnquiry] = useState<EnquiryRecord | null>(null);
+  const [assigningEnquiry, setAssigningEnquiry] =
+    useState<EnquiryRecord | null>(null);
+  const [quickNoteEnquiry, setQuickNoteEnquiry] =
+    useState<EnquiryRecord | null>(null);
 
-  // Assign modal state
+  // Assign modal state (properly separates dropdown selection from custom vehicle input!)
+  const [assignVehicleChoice, setAssignVehicleChoice] = useState("");
+  const [assignCustomVehicleName, setAssignCustomVehicleName] = useState("");
   const [assignVehicleId, setAssignVehicleId] = useState("");
-  const [assignVehicleName, setAssignVehicleName] = useState("");
   const [assignDriverName, setAssignDriverName] = useState("");
   const [assignDriverPhone, setAssignDriverPhone] = useState("");
   const [isAssigning, setIsAssigning] = useState(false);
@@ -97,10 +301,80 @@ export function AdminBookingsDashboard({
 
   // Invoice modal state
   const [invoiceToView, setInvoiceToView] = useState<InvoiceRecord | null>(null);
-  const [isLoadingInvoice, setIsLoadingInvoice] = useState(false);
+  const [loadingInvoiceId, setLoadingInvoiceId] = useState<string | null>(null);
+
+  // Per-row status updating indicator
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+
+  // New Booking Modal Form
+  const [newBookingData, setNewBookingData] = useState(() =>
+    createEmptyNewBooking(
+      db.newBookingModal.defaultPickupLocation,
+      dateAnchors.today
+    )
+  );
+  const [isSubmittingNewBooking, setIsSubmittingNewBooking] = useState(false);
+
+  const openNewBookingModal = () => {
+    setNewBookingData(
+      createEmptyNewBooking(
+        db.newBookingModal.defaultPickupLocation,
+        dateAnchors.today
+      )
+    );
+    setIsNewBookingModalOpen(true);
+  };
+
+  const openAssignModal = (enq: EnquiryRecord) => {
+    setAssigningEnquiry(enq);
+    const existingName = enq.assignedVehicleName || "";
+    const matched = vehicles.find((v) => v.name === existingName);
+    if (!existingName) {
+      setAssignVehicleChoice("");
+      setAssignCustomVehicleName("");
+      setAssignVehicleId("");
+    } else if (matched) {
+      setAssignVehicleChoice(matched.name);
+      setAssignCustomVehicleName("");
+      setAssignVehicleId(matched.id);
+    } else {
+      setAssignVehicleChoice(CUSTOM_VEHICLE_SENTINEL);
+      setAssignCustomVehicleName(existingName);
+      setAssignVehicleId("custom");
+    }
+    setAssignDriverName(enq.driverName || "");
+    setAssignDriverPhone(enq.driverPhone || "");
+  };
+
+  const resolvedAssignVehicleName =
+    assignVehicleChoice === CUSTOM_VEHICLE_SENTINEL
+      ? assignCustomVehicleName.trim()
+      : assignVehicleChoice.trim();
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      const res = await fetch("/api/admin/enquiries", { cache: "no-store" });
+      const data = (await res.json().catch(() => ({}))) as {
+        enquiries?: EnquiryRecord[];
+        error?: string;
+      };
+      if (!res.ok || !Array.isArray(data.enquiries)) {
+        throw new Error(data.error || "Failed to refresh bookings");
+      }
+      setEnquiries(data.enquiries);
+      router.refresh();
+      showToast(db.refreshedToast, "success");
+    } catch (err: unknown) {
+      showToast(getErrMsg(err, "Failed to refresh bookings"), "error");
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const handleOpenInvoiceForBooking = async (enquiryId: string) => {
-    setIsLoadingInvoice(true);
+    setLoadingInvoiceId(enquiryId);
     try {
       const res = await fetch("/api/admin/invoices", {
         method: "POST",
@@ -110,88 +384,75 @@ export function AdminBookingsDashboard({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load invoice");
       setInvoiceToView(data.invoice);
-    } catch (err: any) {
-      alert("Error loading invoice: " + err.message);
+    } catch (err: unknown) {
+      showToast(
+        (locale === "fr" ? "Erreur facture : " : "Invoice error: ") +
+          getErrMsg(err),
+        "error"
+      );
     } finally {
-      setIsLoadingInvoice(false);
+      setLoadingInvoiceId(null);
     }
   };
 
-  // New Booking Modal Form
-  const [newBookingData, setNewBookingData] = useState({
-    customerName: "",
-    customerPhone: "",
-    customerEmail: "",
-    preferredContactMethod: "whatsapp" as "whatsapp" | "phone" | "email",
-    serviceType: "car-rental",
-    pickupLocation: db.newBookingModal.defaultPickupLocation,
-    dropoffLocation: "",
-    pickupDate: new Date().toISOString().slice(0, 10),
-    pickupTime: "10:00",
-    returnDate: "",
-    returnTime: "10:00",
-    passengerCount: 1,
-    assignedVehicleName: "",
-    driverName: "",
-    driverPhone: "",
-    quotedPriceRwf: "",
-    flightNumber: "",
-    customerNotes: "",
-    bookingForSomeoneElse: false,
-    travellerName: "",
-    travellerPhone: "",
-  });
-  const [isSubmittingNewBooking, setIsSubmittingNewBooking] = useState(false);
-
-  // Show Toast
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
+  const resetAllFilters = () => {
+    setStatusFilter("all");
+    setServiceFilter("all");
+    setAssignmentFilter("all");
+    setDateFilter("all");
+    setSearchQuery("");
   };
 
-  // Status Colors & Badges
+  const hasActiveFilters =
+    statusFilter !== "all" ||
+    serviceFilter !== "all" ||
+    assignmentFilter !== "all" ||
+    dateFilter !== "all" ||
+    searchQuery.trim().length > 0;
+
+  // Status Badges
   const getStatusBadge = (status: EnquiryRecord["status"]) => {
     switch (status) {
       case "New":
         return {
-          bg: "bg-yellow-100 text-yellow-950 border-yellow-400",
-          dot: "bg-[#FACC15]",
+          bg: "bg-amber-50 text-amber-900 border-amber-300",
+          dot: "bg-amber-500",
           label: db.statuses.NewBadge,
         };
       case "Contacted":
         return {
-          bg: "bg-sky-100 text-sky-900 border-sky-300",
+          bg: "bg-sky-50 text-sky-900 border-sky-300",
           dot: "bg-sky-500",
           label: db.statuses.Contacted,
         };
       case "Quoted":
         return {
-          bg: "bg-purple-100 text-purple-900 border-purple-300",
-          dot: "bg-purple-500",
+          bg: "bg-violet-50 text-violet-900 border-violet-300",
+          dot: "bg-violet-500",
           label: db.statuses.Quoted,
         };
       case "Confirmed":
         return {
-          bg: "bg-emerald-100 text-emerald-900 border-emerald-300",
-          dot: "bg-emerald-600",
+          bg: "bg-emerald-50 text-emerald-900 border-emerald-300",
+          dot: "bg-emerald-500",
           label: db.statuses.Confirmed,
         };
       case "Completed":
         return {
-          bg: "bg-gray-100 text-gray-800 border-gray-300",
-          dot: "bg-gray-400",
+          bg: "bg-slate-100 text-slate-700 border-slate-300",
+          dot: "bg-slate-400",
           label: db.statuses.Completed,
         };
       case "Cancelled":
         return {
-          bg: "bg-rose-100 text-rose-900 border-rose-300",
+          bg: "bg-rose-50 text-rose-800 border-rose-300",
           dot: "bg-rose-500",
           label: db.statuses.Cancelled,
         };
       default:
         return {
-          bg: "bg-gray-100 text-gray-800 border-gray-300",
-          dot: "bg-gray-400",
+          bg: "bg-slate-100 text-slate-700 border-slate-300",
+          dot: "bg-slate-400",
           label: status,
         };
     }
@@ -200,64 +461,74 @@ export function AdminBookingsDashboard({
   const getServiceIcon = (serviceType: string) => {
     switch (serviceType) {
       case "airport-transfer":
-        return <Plane className="h-4 w-4 text-sky-700" />;
+        return <Plane className="h-3.5 w-3.5 text-sky-600 shrink-0" />;
       case "wedding-event":
-        return <Sparkles className="h-4 w-4 text-purple-700" />;
+        return <Sparkles className="h-3.5 w-3.5 text-violet-600 shrink-0" />;
       case "group-transport":
-        return <Users className="h-4 w-4 text-emerald-700" />;
+        return <Users className="h-3.5 w-3.5 text-emerald-600 shrink-0" />;
       case "corporate-transport":
-        return <Briefcase className="h-4 w-4 text-blue-700" />;
+        return <Briefcase className="h-3.5 w-3.5 text-[#0F284E] shrink-0" />;
       case "car-rental":
       default:
-        return <Car className="h-4 w-4 text-[#0B3D2E]" />;
+        return <Car className="h-3.5 w-3.5 text-[#0F284E] shrink-0" />;
     }
   };
 
   const getServiceName = (serviceType: string) => {
-    const s = services.find((srv) => srv.slug === serviceType || srv.id === serviceType);
+    const s = services.find(
+      (srv) => srv.slug === serviceType || srv.id === serviceType
+    );
     if (s) return localizeService(s, locale).name;
     return getServiceLabelBySlug(serviceType, dict);
   };
 
-  // Date Proximity Badge
   const getProximityBadge = (dateStr: string) => {
-    const today = new Date().toISOString().slice(0, 10);
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const { today, tomorrow } = dateAnchors;
+    if (!dateStr) return null;
 
     if (dateStr === today) {
       return (
-        <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-800 animate-pulse border border-red-200">
+        <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-800 border border-rose-200">
           {db.proximity.today}
         </span>
       );
     }
     if (dateStr === tomorrow) {
       return (
-        <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-yellow-900 border border-yellow-300">
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900 border border-amber-300">
           {db.proximity.tomorrow}
         </span>
       );
     }
-    if (dateStr < today) {
+    const diffDays = getSafeDayDiff(dateStr, today);
+    if (diffDays === null) return null;
+
+    if (diffDays < 0) {
       return (
-        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 border border-gray-200">
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 border border-slate-200">
           {db.proximity.past}
         </span>
       );
     }
 
-    const diffDays = Math.ceil((new Date(dateStr).getTime() - new Date(today).getTime()) / 86400000);
     return (
-      <span className="rounded-full bg-[#0B3D2E]/10 px-2 py-0.5 text-[10px] font-semibold text-[#0B3D2E] border border-[#0B3D2E]/20">
-        {db.proximity.inDaysPrefix}{diffDays}{db.proximity.inDaysSuffix}
+      <span className="rounded-full bg-[#0F284E]/8 px-2 py-0.5 text-[10px] font-bold text-[#0F284E] border border-[#0F284E]/15">
+        {db.proximity.inDaysPrefix}
+        {diffDays}
+        {db.proximity.inDaysSuffix}
       </span>
     );
   };
 
   // Status Change Handler
-  const handleQuickStatusChange = async (enquiryId: string, newStatus: EnquiryRecord["status"]) => {
+  const handleQuickStatusChange = async (
+    enquiryId: string,
+    newStatus: EnquiryRecord["status"]
+  ) => {
+    setUpdatingStatusId(enquiryId);
     try {
-      const statusLabel = (db.statuses as Record<string, string>)[newStatus] || newStatus;
+      const statusLabel =
+        (db.statuses as Record<string, string>)[newStatus] || newStatus;
       const res = await fetch(`/api/admin/enquiries/${enquiryId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -268,60 +539,84 @@ export function AdminBookingsDashboard({
         }),
       });
 
-      if (!res.ok) throw new Error(ed.failedUpdateStatus);
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || ed.failedUpdateStatus);
 
       setEnquiries((prev) =>
         prev.map((e) => (e.id === enquiryId ? { ...e, status: newStatus } : e))
       );
-      showToast(`${db.statusUpdatedPrefix}${statusLabel}`);
+      showToast(`${db.statusUpdatedPrefix}${statusLabel}`, "success");
       router.refresh();
-    } catch (err: any) {
-      alert(db.errorUpdatingStatus + err.message);
+    } catch (err: unknown) {
+      showToast(db.errorUpdatingStatus + getErrMsg(err), "error");
+    } finally {
+      setUpdatingStatusId(null);
     }
   };
 
   // Assign Vehicle Handler
   const handleAssignVehicle = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assigningEnquiry || !assignVehicleName) return;
+    if (!assigningEnquiry || !resolvedAssignVehicleName) return;
 
     setIsAssigning(true);
     try {
-      const displayVehicleName = getDisplayVehicleName(assignVehicleName);
-      const res = await fetch(`/api/admin/enquiries/${assigningEnquiry.id}/assign`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          vehicleId: assignVehicleId,
-          vehicleName: assignVehicleName,
-          driverName: assignDriverName,
-          driverPhone: assignDriverPhone,
-          note: `${db.assignNotePrefix}${displayVehicleName}${assignDriverName ? ` (${db.assignNoteDriverPrefix}${assignDriverName})` : ""}`,
-          locale,
-        }),
-      });
+      const displayVehicleName = getDisplayVehicleName(
+        resolvedAssignVehicleName
+      );
+      const effectiveVehicleId =
+        assignVehicleChoice === CUSTOM_VEHICLE_SENTINEL
+          ? "custom"
+          : assignVehicleId || "custom";
 
-      if (!res.ok) throw new Error(ed.failedAssignVehicle);
+      const res = await fetch(
+        `/api/admin/enquiries/${assigningEnquiry.id}/assign`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            vehicleId: effectiveVehicleId,
+            vehicleName: resolvedAssignVehicleName,
+            driverName: assignDriverName.trim(),
+            driverPhone: assignDriverPhone.trim(),
+            note: `${db.assignNotePrefix}${displayVehicleName}${
+              assignDriverName.trim()
+                ? ` (${db.assignNoteDriverPrefix}${assignDriverName.trim()})`
+                : ""
+            }`,
+            locale,
+          }),
+        }
+      );
+
+      const data = (await res.json().catch(() => ({}))) as {
+        enquiry?: EnquiryRecord;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || ed.failedAssignVehicle);
 
       setEnquiries((prev) =>
-        prev.map((e) =>
-          e.id === assigningEnquiry.id
+        prev.map((item) =>
+          item.id === assigningEnquiry.id
             ? {
-                ...e,
-                assignedVehicleId: assignVehicleId,
-                assignedVehicleName: assignVehicleName,
-                driverName: assignDriverName || e.driverName,
-                driverPhone: assignDriverPhone || e.driverPhone,
+                ...item,
+                assignedVehicleId: effectiveVehicleId,
+                assignedVehicleName: resolvedAssignVehicleName,
+                driverName: assignDriverName.trim() || null,
+                driverPhone: assignDriverPhone.trim() || null,
               }
-            : e
+            : item
         )
       );
 
-      showToast(`${db.assignedToastPrefix}${displayVehicleName}${db.assignedToastMid}${assigningEnquiry.referenceCode}`);
+      showToast(
+        `${db.assignedToastPrefix}${displayVehicleName}${db.assignedToastMid}${assigningEnquiry.referenceCode}`,
+        "success"
+      );
       setAssigningEnquiry(null);
       router.refresh();
-    } catch (err: any) {
-      alert(db.errorGeneric + err.message);
+    } catch (err: unknown) {
+      showToast(db.errorGeneric + getErrMsg(err), "error");
     } finally {
       setIsAssigning(false);
     }
@@ -334,19 +629,23 @@ export function AdminBookingsDashboard({
 
     setIsSubmittingNote(true);
     try {
-      const res = await fetch(`/api/admin/enquiries/${quickNoteEnquiry.id}/notes`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: quickNoteText.trim(), locale }),
-      });
+      const res = await fetch(
+        `/api/admin/enquiries/${quickNoteEnquiry.id}/notes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body: quickNoteText.trim(), locale }),
+        }
+      );
 
-      if (!res.ok) throw new Error(ed.failedAddNote);
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || ed.failedAddNote);
 
       showToast(`${db.noteAddedPrefix}${quickNoteEnquiry.referenceCode}`);
       setQuickNoteEnquiry(null);
       setQuickNoteText("");
-    } catch (err: any) {
-      alert(db.errorGeneric + err.message);
+    } catch (err: unknown) {
+      showToast(db.errorAddingNote + getErrMsg(err), "error");
     } finally {
       setIsSubmittingNote(false);
     }
@@ -372,174 +671,132 @@ export function AdminBookingsDashboard({
           pickupDate: newBookingData.pickupDate,
           pickupTime: newBookingData.pickupTime,
           returnDate: newBookingData.returnDate || null,
-          returnTime: newBookingData.returnTime || null,
+          returnTime: newBookingData.returnDate
+            ? newBookingData.returnTime || null
+            : null,
           passengerCount: newBookingData.passengerCount,
+          assignedVehicleId: newBookingData.assignedVehicleId || null,
           assignedVehicleName: newBookingData.assignedVehicleName || null,
           driverName: newBookingData.driverName || null,
           driverPhone: newBookingData.driverPhone || null,
           quotedPriceRwf: newBookingData.quotedPriceRwf || null,
-          serviceSpecificData: {
-            flightNumber: newBookingData.flightNumber || undefined,
-          },
+          serviceSpecificData: newBookingData.flightNumber.trim()
+            ? { flightNumber: newBookingData.flightNumber.trim() }
+            : {},
           customerNotes: newBookingData.customerNotes || null,
           bookingForSomeoneElse: newBookingData.bookingForSomeoneElse,
           travellerName: newBookingData.travellerName || null,
           travellerPhone: newBookingData.travellerPhone || null,
-          status: "Confirmed",
+          status: newBookingData.status,
           locale,
         }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || dict.admin.apiErrors.failedCreateBooking);
+      if (!res.ok)
+        throw new Error(data.error || dict.admin.apiErrors.failedCreateBooking);
 
       setEnquiries((prev) => [data.enquiry, ...prev]);
       showToast(`${db.newBookingCreatedPrefix}${data.enquiry.referenceCode}`);
       setIsNewBookingModalOpen(false);
       router.refresh();
-    } catch (err: any) {
-      alert(db.errorCreatingBooking + err.message);
+    } catch (err: unknown) {
+      showToast(db.errorCreatingBooking + getErrMsg(err), "error");
     } finally {
       setIsSubmittingNewBooking(false);
     }
   };
 
-  // Export to CSV
-  const handleExportCsv = () => {
-    const headers = db.csvHeaders;
+  // Filtering & Sorting
+  const { today: anchorToday, next7Days: anchorNext7Days } = dateAnchors;
+  const filteredEnquiries = useMemo(
+    () =>
+      filterAndSortEnquiries({
+        enquiries,
+        vehicles,
+        locale,
+        searchQuery,
+        statusFilter,
+        serviceFilter,
+        assignmentFilter,
+        dateFilter,
+        sortBy,
+        today: anchorToday,
+        next7Days: anchorNext7Days,
+      }),
+    [
+      enquiries,
+      vehicles,
+      locale,
+      searchQuery,
+      statusFilter,
+      serviceFilter,
+      assignmentFilter,
+      dateFilter,
+      sortBy,
+      anchorToday,
+      anchorNext7Days,
+    ]
+  );
 
+  // Safe UTF-8 CSV Export
+  const handleExportCsv = () => {
     const rows = filteredEnquiries.map((e) => [
-      `"${e.referenceCode}"`,
-      `"${e.customerName}"`,
-      `"${e.customerPhone}"`,
-      `"${e.customerEmail}"`,
-      `"${getServiceName(e.serviceType)}"`,
-      `"${getStatusBadge(e.status).label}"`,
-      `"${e.pickupDate}"`,
-      `"${e.pickupTime}"`,
-      `"${e.pickupLocation.replace(/"/g, '""')}"`,
-      `"${(e.dropoffLocation || "").replace(/"/g, '""')}"`,
+      e.referenceCode,
+      e.customerName,
+      e.customerPhone,
+      e.customerEmail,
+      getServiceName(e.serviceType),
+      getStatusBadge(e.status).label,
+      e.pickupDate,
+      e.pickupTime,
+      e.pickupLocation,
+      e.dropoffLocation || "",
       e.passengerCount,
-      `"${getDisplayVehicleName(e.assignedVehicleName) || db.csvUnassigned}"`,
-      `"${e.driverName || dict.common.notApplicable}"`,
-      `"${e.driverPhone || dict.common.notApplicable}"`,
+      getDisplayVehicleName(e.assignedVehicleName) || db.csvUnassigned,
+      e.driverName || dict.common.notApplicable,
+      e.driverPhone || dict.common.notApplicable,
       e.quotedPriceRwf || "",
-      `"${e.createdAt}"`,
+      e.createdAt,
     ]);
 
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `${db.csvFilenamePrefix}${new Date().toISOString().slice(0, 10)}.csv`
+    downloadCsvFile(
+      `${db.csvFilenamePrefix}${dateAnchors.today}.csv`,
+      db.csvHeaders,
+      rows
     );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast(db.csvExportedToast);
+    showToast(db.csvExportedToast, "info");
   };
-
-  // Filtering & Sorting Logic
-  const filteredEnquiries = useMemo(() => {
-    let result = [...enquiries];
-
-    // Search Query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter((e) => {
-        const localizedVehicleName = getDisplayVehicleName(e.assignedVehicleName);
-        return (
-          e.referenceCode.toLowerCase().includes(q) ||
-          e.customerName.toLowerCase().includes(q) ||
-          e.customerPhone.toLowerCase().includes(q) ||
-          e.customerEmail.toLowerCase().includes(q) ||
-          e.pickupLocation.toLowerCase().includes(q) ||
-          (e.dropoffLocation && e.dropoffLocation.toLowerCase().includes(q)) ||
-          (e.assignedVehicleName && e.assignedVehicleName.toLowerCase().includes(q)) ||
-          (localizedVehicleName && localizedVehicleName.toLowerCase().includes(q)) ||
-          (e.serviceSpecificData?.flightNumber &&
-            e.serviceSpecificData.flightNumber.toLowerCase().includes(q))
-        );
-      });
-    }
-
-    // Status Filter
-    if (statusFilter !== "all") {
-      result = result.filter(
-        (e) => e.status.toLowerCase() === statusFilter.toLowerCase()
-      );
-    }
-
-    // Service Filter
-    if (serviceFilter !== "all") {
-      result = result.filter(
-        (e) => e.serviceType.toLowerCase() === serviceFilter.toLowerCase()
-      );
-    }
-
-    // Assignment Filter
-    if (assignmentFilter === "assigned") {
-      result = result.filter((e) => Boolean(e.assignedVehicleName));
-    } else if (assignmentFilter === "unassigned") {
-      result = result.filter((e) => !e.assignedVehicleName);
-    }
-
-    // Date Filter
-    const today = new Date().toISOString().slice(0, 10);
-    if (dateFilter === "today") {
-      result = result.filter((e) => e.pickupDate === today);
-    } else if (dateFilter === "upcoming7") {
-      const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-      result = result.filter((e) => e.pickupDate >= today && e.pickupDate <= nextWeek);
-    } else if (dateFilter === "past") {
-      result = result.filter((e) => e.pickupDate < today);
-    }
-
-    // Sorting
-    result.sort((a, b) => {
-      if (sortBy === "pickupAsc") {
-        return `${a.pickupDate} ${a.pickupTime}`.localeCompare(`${b.pickupDate} ${b.pickupTime}`);
-      }
-      if (sortBy === "pickupDesc") {
-        return `${b.pickupDate} ${b.pickupTime}`.localeCompare(`${a.pickupDate} ${a.pickupTime}`);
-      }
-      if (sortBy === "createdDesc") {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-      if (sortBy === "passengers") {
-        return b.passengerCount - a.passengerCount;
-      }
-      return 0;
-    });
-
-    return result;
-  }, [enquiries, searchQuery, statusFilter, serviceFilter, assignmentFilter, dateFilter, sortBy, getDisplayVehicleName]);
 
   // Aggregate Stats
   const stats = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const { today } = dateAnchors;
     const total = enquiries.length;
     const newCount = enquiries.filter((e) => e.status === "New").length;
-    const contactedCount = enquiries.filter((e) => e.status === "Contacted").length;
+    const contactedCount = enquiries.filter(
+      (e) => e.status === "Contacted"
+    ).length;
     const quotedCount = enquiries.filter((e) => e.status === "Quoted").length;
-    const confirmedCount = enquiries.filter((e) => e.status === "Confirmed").length;
-    const completedCount = enquiries.filter((e) => e.status === "Completed").length;
-    const cancelledCount = enquiries.filter((e) => e.status === "Cancelled").length;
-
-    const unassignedConfirmedOrNew = enquiries.filter(
-      (e) => (e.status === "Confirmed" || e.status === "New") && !e.assignedVehicleName
+    const confirmedCount = enquiries.filter(
+      (e) => e.status === "Confirmed"
+    ).length;
+    const completedCount = enquiries.filter(
+      (e) => e.status === "Completed"
+    ).length;
+    const cancelledCount = enquiries.filter(
+      (e) => e.status === "Cancelled"
     ).length;
 
-    const todayPickups = enquiries.filter((e) => e.pickupDate === today && e.status !== "Cancelled").length;
+    const unassignedActive = enquiries.filter(
+      (e) =>
+        !e.assignedVehicleName &&
+        e.status !== "Cancelled" &&
+        e.status !== "Completed"
+    ).length;
 
-    const totalPassengers = enquiries
-      .filter((e) => e.status === "Confirmed" || e.status === "Completed")
-      .reduce((sum, e) => sum + e.passengerCount, 0);
+    const todayPickups = enquiries.filter(
+      (e) => e.pickupDate === today && e.status !== "Cancelled"
+    ).length;
 
     return {
       total,
@@ -549,32 +806,37 @@ export function AdminBookingsDashboard({
       confirmedCount,
       completedCount,
       cancelledCount,
-      unassignedConfirmedOrNew,
+      unassignedActive,
       todayPickups,
-      totalPassengers,
     };
-  }, [enquiries]);
+  }, [enquiries, dateAnchors]);
 
   // Schedule grouping
   const scheduleGroups = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-    const next7Days = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const { today, tomorrow, next7Days } = dateAnchors;
 
-    const groups: { title: string; subtitle: string; items: EnquiryRecord[] }[] = [
+    const groups: {
+      title: string;
+      subtitle: string;
+      accent: string;
+      items: EnquiryRecord[];
+    }[] = [
       {
         title: db.schedule.todayTitle,
         subtitle: `${db.schedule.todaySubtitlePrefix} (${today})`,
+        accent: "bg-rose-600",
         items: filteredEnquiries.filter((e) => e.pickupDate === today),
       },
       {
         title: db.schedule.tomorrowTitle,
         subtitle: `${db.schedule.tomorrowSubtitlePrefix} (${tomorrow})`,
+        accent: "bg-amber-500",
         items: filteredEnquiries.filter((e) => e.pickupDate === tomorrow),
       },
       {
         title: db.schedule.weekTitle,
         subtitle: db.schedule.weekSubtitle,
+        accent: "bg-[#0F284E]",
         items: filteredEnquiries.filter(
           (e) => e.pickupDate > tomorrow && e.pickupDate <= next7Days
         ),
@@ -582,81 +844,161 @@ export function AdminBookingsDashboard({
       {
         title: db.schedule.futureTitle,
         subtitle: db.schedule.futureSubtitle,
+        accent: "bg-sky-600",
         items: filteredEnquiries.filter((e) => e.pickupDate > next7Days),
       },
       {
         title: db.schedule.pastTitle,
         subtitle: db.schedule.pastSubtitle,
+        accent: "bg-slate-500",
         items: filteredEnquiries.filter((e) => e.pickupDate < today),
       },
     ];
 
     return groups.filter((g) => g.items.length > 0);
-  }, [filteredEnquiries, db]);
+  }, [filteredEnquiries, db, dateAnchors]);
 
   // Kanban Columns
-  const kanbanColumns: { status: EnquiryRecord["status"]; title: string; color: string }[] = [
-    { status: "New", title: db.kanban.newRequestsTitle, color: "border-yellow-400 bg-yellow-50/50" },
-    { status: "Contacted", title: db.statuses.Contacted, color: "border-sky-400 bg-sky-50/50" },
-    { status: "Quoted", title: db.statuses.Quoted, color: "border-purple-400 bg-purple-50/50" },
-    { status: "Confirmed", title: db.kanban.confirmedReady, color: "border-emerald-500 bg-emerald-50/50" },
-    { status: "Completed", title: db.statuses.Completed, color: "border-gray-300 bg-gray-50/50" },
+  const kanbanColumns: {
+    status: EnquiryRecord["status"];
+    title: string;
+    dot: string;
+    border: string;
+  }[] = [
+    {
+      status: "New",
+      title: db.kanban.newRequestsTitle,
+      dot: "bg-amber-500",
+      border: "border-t-amber-400",
+    },
+    {
+      status: "Contacted",
+      title: db.statuses.Contacted,
+      dot: "bg-sky-500",
+      border: "border-t-sky-400",
+    },
+    {
+      status: "Quoted",
+      title: db.statuses.Quoted,
+      dot: "bg-violet-500",
+      border: "border-t-violet-400",
+    },
+    {
+      status: "Confirmed",
+      title: db.kanban.confirmedReady,
+      dot: "bg-emerald-500",
+      border: "border-t-emerald-500",
+    },
+    {
+      status: "Completed",
+      title: db.statuses.Completed,
+      dot: "bg-slate-400",
+      border: "border-t-slate-400",
+    },
   ];
+
+  const statusTabs: { value: string; label: string; count: number }[] = [
+    { value: "all", label: db.filters.allStatuses, count: stats.total },
+    { value: "New", label: db.statuses.New, count: stats.newCount },
+    {
+      value: "Contacted",
+      label: db.statuses.Contacted,
+      count: stats.contactedCount,
+    },
+    { value: "Quoted", label: db.statuses.Quoted, count: stats.quotedCount },
+    {
+      value: "Confirmed",
+      label: db.statuses.Confirmed,
+      count: stats.confirmedCount,
+    },
+    {
+      value: "Completed",
+      label: db.statuses.Completed,
+      count: stats.completedCount,
+    },
+    {
+      value: "Cancelled",
+      label: db.statuses.Cancelled,
+      count: stats.cancelledCount,
+    },
+  ];
+
+  const renderEmptyState = () => (
+    <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center space-y-3">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <Calendar className="h-6 w-6" />
+      </div>
+      <h3 className="font-display text-lg font-bold text-[#0F284E]">
+        {db.emptyTitle}
+      </h3>
+      <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+        {db.emptyBody}
+      </p>
+      <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>{db.filters.resetFilters}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={openNewBookingModal}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+        >
+          <Plus className="h-3.5 w-3.5 text-[#FACC15]" />
+          <span>{stripLeadingPlus(db.createBookingBtn)}</span>
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-lg bg-[#06281E] text-[#F7F6F2] px-4 py-3 shadow-xl border border-[#BCA77B]/40 flex items-center gap-2.5 text-xs animate-in slide-in-from-bottom">
-          <CheckCircle className="h-4 w-4 text-[#BCA77B]" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      <AdminToast toast={toast} onDismiss={dismissToast} />
 
-      {/* Top Banner & Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#BCA77B]">
+      {/* PAGE HEADER */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#0F284E]/60">
               {db.operationsEyebrow}
             </span>
-            <span className="rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 border border-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 border border-emerald-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               {db.liveFleetBadge}
             </span>
+            {kigaliClock && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white text-slate-600 text-[10px] font-mono font-semibold px-2.5 py-0.5 border border-slate-200">
+                <Clock className="h-3 w-3 text-[#0F284E]" />
+                {kigaliClock}
+              </span>
+            )}
           </div>
-          <h1 className="font-display text-3xl font-bold text-[#0B3D2E] tracking-tight mt-0.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F284E] tracking-tight">
             {db.title}
           </h1>
-          <p className="text-xs text-[#171D19]/70 mt-1 flex items-center gap-2">
-            <span>{db.subtitle}</span>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0B3D2E] bg-white px-2 py-0.5 rounded border border-[var(--color-border-subtle)]">
-              <Clock className="h-3 w-3 text-[#BCA77B]" />
-              {db.kigaliLocalTime}
-            </span>
-          </p>
+          <p className="text-xs sm:text-sm text-slate-500">{db.subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/admin/invoices"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#0F284E]/30 bg-white px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#0F284E] hover:bg-[#0F284E] hover:text-white shadow-xs transition-all"
-            title="Invoices & Billing Hub"
-          >
-            <Receipt className="h-4 w-4 text-[#EAB308]" />
-            <span>Invoices & Billing</span>
-          </Link>
-
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => setIsNewBookingModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3D2E] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#06281E] shadow-sm transition-all"
+            type="button"
+            onClick={openNewBookingModal}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-[#0F284E]/20 transition-all cursor-pointer"
           >
             <Plus className="h-4 w-4 text-[#FACC15]" />
-            <span>{db.newBookingBtn}</span>
+            <span>{stripLeadingPlus(db.newBookingBtn)}</span>
           </button>
 
           <button
+            type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#0B3D2E] hover:bg-[#F8FAFC] shadow-xs transition-all"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50 shadow-2xs transition-all cursor-pointer"
             title={db.exportCsvTooltip}
           >
             <Download className="h-3.5 w-3.5 text-[#0F284E]" />
@@ -664,702 +1006,935 @@ export function AdminBookingsDashboard({
           </button>
 
           <button
-            onClick={() => {
-              router.refresh();
-              showToast(db.refreshedToast);
-            }}
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border-subtle)] bg-white p-2.5 text-xs text-[#171D19]/70 hover:bg-[#F7F6F2] shadow-sm transition-all"
+            type="button"
+            disabled={isRefreshing}
+            onClick={handleRefresh}
+            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F284E] shadow-2xs transition-all cursor-pointer disabled:opacity-60"
             title={db.refreshTooltip}
+            aria-label={db.refreshTooltip}
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw
+              className={`h-4 w-4 ${isRefreshing ? "animate-spin text-[#0F284E]" : ""}`}
+            />
           </button>
         </div>
       </div>
 
-      {/* Crucial KPI Stat Cards Bar (Streamlined & Clean) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI SUMMARY ROW (4 Clear, Clickable Cards) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         {/* Card 1: Total Bookings */}
-        <div
-          onClick={() => setStatusFilter("all")}
-          className={`cursor-pointer rounded-xl border p-4 transition-all shadow-xs ${
-            statusFilter === "all"
-              ? "border-[#0F284E] bg-[#0F284E]/5 ring-2 ring-[#0F284E]"
-              : "border-[#CBD5E1] bg-white hover:border-[#0F284E]"
+        <button
+          type="button"
+          onClick={resetAllFilters}
+          className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
+            !hasActiveFilters
+              ? "border-[#0F284E] bg-white ring-2 ring-[#0F284E]/15 shadow-sm"
+              : "border-slate-200 bg-white hover:border-[#0F284E]/40 shadow-2xs"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase font-bold tracking-wider text-[#64748B]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               {db.kpis.totalBookings}
             </span>
-            <Calendar className="h-4 w-4 text-[#0F284E]" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0F284E]/8 text-[#0F284E]">
+              <Calendar className="h-4 w-4" />
+            </div>
           </div>
-          <span className="font-display text-2xl sm:text-3xl font-black text-[#0F284E] mt-1.5 block">
+          <div className="mt-2 font-display text-2xl sm:text-3xl font-black text-[#0F284E]">
             {stats.total}
-          </span>
-          <span className="text-xs text-[#64748B] block mt-0.5">
-            {stats.todayPickups > 0 ? `${stats.todayPickups} ${db.kpis.pickupsTodaySuffix}` : db.kpis.allLoggedRequests}
-          </span>
-        </div>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            {stats.todayPickups > 0
+              ? `${stats.todayPickups}${db.kpis.pickupsTodaySuffix}`
+              : db.kpis.allLoggedRequests}
+          </p>
+        </button>
 
-        {/* Card 2: Needs Vehicle Assignment (Crucial Alert) */}
-        <div
-          onClick={() => setAssignmentFilter(assignmentFilter === "unassigned" ? "all" : "unassigned")}
-          className={`cursor-pointer rounded-xl border p-4 transition-all shadow-xs ${
-            assignmentFilter === "unassigned"
-              ? "border-yellow-500 bg-yellow-50 ring-2 ring-yellow-500"
-              : stats.unassignedConfirmedOrNew > 0
-              ? "border-yellow-400 bg-yellow-50/50 hover:border-yellow-500"
-              : "border-[#CBD5E1] bg-white"
+        {/* Card 2: New Requests */}
+        <button
+          type="button"
+          onClick={() => {
+            setAssignmentFilter("all");
+            setStatusFilter(statusFilter === "New" ? "all" : "New");
+          }}
+          className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
+            statusFilter === "New"
+              ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/30 shadow-sm"
+              : stats.newCount > 0
+                ? "border-amber-200 bg-amber-50/40 hover:border-amber-400 shadow-2xs"
+                : "border-slate-200 bg-white hover:border-slate-300 shadow-2xs"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase font-bold tracking-wider text-yellow-900">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
+              {db.kpis.newRequests}
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <Inbox className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-2 font-display text-2xl sm:text-3xl font-black text-amber-900">
+            {stats.newCount}
+          </div>
+          <p className="mt-1 text-xs text-amber-800/75">
+            {db.kpis.needsReviewQuote}
+          </p>
+        </button>
+
+        {/* Card 3: Needs Vehicle */}
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter("all");
+            setAssignmentFilter(
+              assignmentFilter === "unassigned" ? "all" : "unassigned"
+            );
+          }}
+          className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
+            assignmentFilter === "unassigned"
+              ? "border-orange-500 bg-orange-50/80 ring-2 ring-orange-400/30 shadow-sm"
+              : stats.unassignedActive > 0
+                ? "border-orange-200 bg-white hover:border-orange-400 shadow-2xs"
+                : "border-slate-200 bg-white hover:border-slate-300 shadow-2xs"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
               {db.kpis.needsVehicle}
             </span>
-            <ShieldAlert className="h-4 w-4 text-yellow-600" />
+            <div
+              className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                stats.unassignedActive > 0
+                  ? "bg-orange-100 text-orange-600"
+                  : "bg-emerald-50 text-emerald-600"
+              }`}
+            >
+              <ShieldAlert className="h-4 w-4" />
+            </div>
           </div>
-          <span className={`font-display text-2xl sm:text-3xl font-black mt-1.5 block ${
-            stats.unassignedConfirmedOrNew > 0 ? "text-yellow-800" : "text-[#0B3D2E]"
-          }`}>
-            {stats.unassignedConfirmedOrNew}
-          </span>
-          <span className="text-xs text-yellow-900/70 block mt-0.5 font-medium">
-            {stats.unassignedConfirmedOrNew > 0 ? db.kpis.fleetUnassigned : db.kpis.allAllocated}
-          </span>
-        </div>
+          <div
+            className={`mt-2 font-display text-2xl sm:text-3xl font-black ${
+              stats.unassignedActive > 0 ? "text-orange-700" : "text-emerald-700"
+            }`}
+          >
+            {stats.unassignedActive}
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            {stats.unassignedActive > 0
+              ? db.kpis.fleetUnassigned
+              : db.kpis.allAllocated}
+          </p>
+        </button>
 
-        {/* Card 3: Confirmed / Ready Trips */}
-        <div
-          onClick={() => setStatusFilter("Confirmed")}
-          className={`cursor-pointer rounded-xl border p-4 transition-all shadow-xs ${
+        {/* Card 4: Confirmed & Ready */}
+        <button
+          type="button"
+          onClick={() => {
+            setAssignmentFilter("all");
+            setStatusFilter(statusFilter === "Confirmed" ? "all" : "Confirmed");
+          }}
+          className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
             statusFilter === "Confirmed"
-              ? "border-[#0B3D2E] bg-[#0B3D2E]/10 ring-2 ring-[#0B3D2E]"
-              : "border-[#CBD5E1] bg-white hover:border-[#0B3D2E]"
+              ? "border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-400/30 shadow-sm"
+              : "border-slate-200 bg-white hover:border-emerald-300 shadow-2xs"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase font-bold tracking-wider text-[#0B3D2E]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
               {db.kpis.confirmed}
             </span>
-            <CheckCircle className="h-4 w-4 text-[#0B3D2E]" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-4 w-4" />
+            </div>
           </div>
-          <span className="font-display text-2xl sm:text-3xl font-black text-[#0B3D2E] mt-1.5 block">
+          <div className="mt-2 font-display text-2xl sm:text-3xl font-black text-emerald-800">
             {stats.confirmedCount}
-          </span>
-          <span className="text-xs text-[#0B3D2E]/70 block mt-0.5">
-            {db.kpis.readyForDispatch}
-          </span>
-        </div>
-
-        {/* Card 4: Completed Trips */}
-        <div
-          onClick={() => setStatusFilter("Completed")}
-          className={`cursor-pointer rounded-xl border p-4 transition-all shadow-xs ${
-            statusFilter === "Completed"
-              ? "border-[#0F284E] bg-[#0F284E]/5 ring-2 ring-[#0F284E]"
-              : "border-[#CBD5E1] bg-white hover:border-[#0F284E]"
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase font-bold tracking-wider text-[#64748B]">
-              Completed Trips
-            </span>
-            <Users className="h-4 w-4 text-[#0F284E]" />
           </div>
-          <span className="font-display text-2xl sm:text-3xl font-black text-[#0F284E] mt-1.5 block">
+          <p className="mt-1 text-xs text-slate-500">
             {stats.completedCount}
-          </span>
-          <span className="text-xs text-[#64748B] block mt-0.5">
-            {stats.totalPassengers} {dict.common.paxPlural.toLowerCase()} served
-          </span>
-        </div>
+            {db.kpis.completedTripsSuffix}
+          </p>
+        </button>
       </div>
 
-      {/* Filter Toolbar & View Switcher */}
-      <div className="rounded-xl border border-[var(--color-border-subtle)] bg-white p-4 shadow-sm space-y-3.5">
+      {/* SEARCH, STATUS PILLS & VIEW SWITCHER */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3.5">
+        {/* Top Row: Search + View Switcher */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Search Bar */}
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#171D19]/40" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={db.searchPlaceholder}
-              className="w-full rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] pl-9 pr-8 py-2 text-xs text-[#171D19] focus:outline-none focus:ring-1 focus:ring-[#0B3D2E]"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-9 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0F284E] focus:outline-none focus:ring-2 focus:ring-[#0F284E]/10 transition-all"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-2.5 text-[#171D19]/40 hover:text-[#171D19]"
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
 
-          {/* View Mode Switcher */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-lg border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-1 shrink-0">
-            <button
-              onClick={() => setViewMode("cards")}
-              className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold transition-all ${
-                viewMode === "cards"
-                  ? "bg-white text-[#0B3D2E] shadow-sm font-bold"
-                  : "text-[#171D19]/60 hover:text-[#171D19]"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5 text-[#BCA77B]" />
-              <span>{db.views.cards}</span>
-            </button>
-
-            <button
-              onClick={() => setViewMode("table")}
-              className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold transition-all ${
-                viewMode === "table"
-                  ? "bg-white text-[#0B3D2E] shadow-sm font-bold"
-                  : "text-[#171D19]/60 hover:text-[#171D19]"
-              }`}
-            >
-              <List className="h-3.5 w-3.5 text-[#BCA77B]" />
-              <span>{db.views.table}</span>
-            </button>
-
-            <button
-              onClick={() => setViewMode("kanban")}
-              className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold transition-all ${
-                viewMode === "kanban"
-                  ? "bg-white text-[#0B3D2E] shadow-sm font-bold"
-                  : "text-[#171D19]/60 hover:text-[#171D19]"
-              }`}
-            >
-              <Columns3 className="h-3.5 w-3.5 text-[#BCA77B]" />
-              <span>{db.views.kanban}</span>
-            </button>
-
-            <button
-              onClick={() => setViewMode("schedule")}
-              className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold transition-all ${
-                viewMode === "schedule"
-                  ? "bg-white text-[#0B3D2E] shadow-sm font-bold"
-                  : "text-[#171D19]/60 hover:text-[#171D19]"
-              }`}
-            >
-              <CalendarDays className="h-3.5 w-3.5 text-[#BCA77B]" />
-              <span>{db.views.schedule}</span>
-            </button>
+          <div
+            className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1 shrink-0"
+            role="tablist"
+            aria-label="Booking view modes"
+          >
+            {(
+              [
+                { id: "cards", label: db.views.cards, Icon: LayoutGrid },
+                { id: "table", label: db.views.table, Icon: List },
+                { id: "kanban", label: db.views.kanban, Icon: Columns3 },
+                { id: "schedule", label: db.views.schedule, Icon: CalendarDays },
+              ] as const
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === id}
+                onClick={() => setViewMode(id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                  viewMode === id
+                    ? "bg-[#0F284E] text-white shadow-xs"
+                    : "text-slate-600 hover:text-[#0F284E]"
+                }`}
+              >
+                <Icon
+                  className={`h-3.5 w-3.5 ${
+                    viewMode === id ? "text-[#FACC15]" : "text-slate-400"
+                  }`}
+                />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Filter Dropdowns Row */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--color-border-subtle)] text-xs">
-          {/* Status Select */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#171D19]/50 uppercase">{db.filters.statusLabel}</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] px-2.5 py-1 text-xs text-[#171D19] focus:outline-none"
-            >
-              <option value="all">{db.filters.allStatuses} ({stats.total})</option>
-              <option value="New">{db.statuses.New} ({stats.newCount})</option>
-              <option value="Contacted">{db.statuses.Contacted} ({stats.contactedCount})</option>
-              <option value="Quoted">{db.statuses.Quoted} ({stats.quotedCount})</option>
-              <option value="Confirmed">{db.statuses.Confirmed} ({stats.confirmedCount})</option>
-              <option value="Completed">{db.statuses.Completed} ({stats.completedCount})</option>
-              <option value="Cancelled">{db.statuses.Cancelled} ({stats.cancelledCount})</option>
-            </select>
-          </div>
+        {/* One-Click Status Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {statusTabs.map((tab) => {
+            const active = statusFilter.toLowerCase() === tab.value.toLowerCase();
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setStatusFilter(tab.value)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
+                  active
+                    ? "bg-[#0F284E] text-white border-[#0F284E] shadow-2xs"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold ${
+                    active
+                      ? "bg-white/20 text-[#FACC15]"
+                      : "bg-white text-slate-500"
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-          {/* Service Select */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#171D19]/50 uppercase">{db.filters.serviceLabel}</span>
-            <select
-              value={serviceFilter}
-              onChange={(e) => setServiceFilter(e.target.value)}
-              className="rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] px-2.5 py-1 text-xs text-[#171D19] focus:outline-none"
-            >
-              <option value="all">{db.filters.allServices}</option>
-              <option value="car-rental">{db.filters.serviceOptions.carRental}</option>
-              <option value="airport-transfer">{db.filters.serviceOptions.airportTransfer}</option>
-              <option value="wedding-event">{db.filters.serviceOptions.weddingEvent}</option>
-              <option value="group-transport">{db.filters.serviceOptions.groupTransport}</option>
-              <option value="corporate-transport">{db.filters.serviceOptions.corporateTransport}</option>
-            </select>
-          </div>
+        {/* Secondary Filter Controls */}
+        <div className="flex flex-wrap items-center gap-2.5 pt-2.5 border-t border-slate-100 text-xs">
+          <select
+            aria-label={db.filters.serviceLabel}
+            value={serviceFilter}
+            onChange={(e) => setServiceFilter(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+          >
+            <option value="all">{db.filters.allServices}</option>
+            <option value="car-rental">
+              {db.filters.serviceOptions.carRental}
+            </option>
+            <option value="airport-transfer">
+              {db.filters.serviceOptions.airportTransfer}
+            </option>
+            <option value="wedding-event">
+              {db.filters.serviceOptions.weddingEvent}
+            </option>
+            <option value="group-transport">
+              {db.filters.serviceOptions.groupTransport}
+            </option>
+            <option value="corporate-transport">
+              {db.filters.serviceOptions.corporateTransport}
+            </option>
+          </select>
 
-          {/* Fleet Allocation Select */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#171D19]/50 uppercase">{db.filters.vehicleLabel}</span>
-            <select
-              value={assignmentFilter}
-              onChange={(e) => setAssignmentFilter(e.target.value)}
-              className="rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] px-2.5 py-1 text-xs text-[#171D19] focus:outline-none"
-            >
-              <option value="all">{db.filters.allAllocations}</option>
-              <option value="assigned">{db.filters.assignedVehicles}</option>
-              <option value="unassigned">{db.filters.needsVehicleAssigned}</option>
-            </select>
-          </div>
+          <select
+            aria-label={db.filters.vehicleLabel}
+            value={assignmentFilter}
+            onChange={(e) => setAssignmentFilter(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+          >
+            <option value="all">{db.filters.allAllocations}</option>
+            <option value="assigned">{db.filters.assignedVehicles}</option>
+            <option value="unassigned">
+              {db.filters.needsVehicleAssigned}
+            </option>
+          </select>
 
-          {/* Date Filter */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#171D19]/50 uppercase">{db.filters.timeframeLabel}</span>
-            <select
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-              className="rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] px-2.5 py-1 text-xs text-[#171D19] focus:outline-none"
-            >
-              <option value="all">{db.filters.allDates}</option>
-              <option value="today">{db.filters.todaysPickups}</option>
-              <option value="upcoming7">{db.filters.upcoming7Days}</option>
-              <option value="past">{db.filters.pastPickups}</option>
-            </select>
-          </div>
+          <select
+            aria-label={db.filters.timeframeLabel}
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+          >
+            <option value="all">{db.filters.allDates}</option>
+            <option value="today">{db.filters.todaysPickups}</option>
+            <option value="upcoming7">{db.filters.upcoming7Days}</option>
+            <option value="past">{db.filters.pastPickups}</option>
+          </select>
 
-          {/* Sort By */}
-          <div className="flex items-center gap-1.5 ml-auto">
-            <span className="text-[11px] font-semibold text-[#171D19]/50 uppercase">{db.filters.sortLabel}</span>
+          <div className="flex items-center gap-2 ml-auto">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{db.filters.resetFilters}</span>
+              </button>
+            )}
+
             <select
+              aria-label={db.filters.sortLabel}
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] px-2.5 py-1 text-xs text-[#171D19] focus:outline-none"
+              onChange={(e) => setSortBy(e.target.value as SortBy)}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
             >
+              <option value="createdDesc">{db.filters.createdDesc}</option>
               <option value="pickupAsc">{db.filters.pickupAsc}</option>
               <option value="pickupDesc">{db.filters.pickupDesc}</option>
-              <option value="createdDesc">{db.filters.createdDesc}</option>
               <option value="passengers">{db.filters.passengersDesc}</option>
             </select>
           </div>
         </div>
       </div>
 
-      {/* VIEW 1: BOOKED CARDS VIEW */}
-      {viewMode === "cards" && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-[#171D19]/60">
-            <span>
-              {db.showingCardsBefore} <strong>{filteredEnquiries.length}</strong>{" "}
-              {filteredEnquiries.length === 1 ? db.showingCardSingular : db.showingCardPlural}
-            </span>
-            {(statusFilter !== "all" || serviceFilter !== "all" || searchQuery || assignmentFilter !== "all") && (
-              <button
-                onClick={() => {
-                  setStatusFilter("all");
-                  setServiceFilter("all");
-                  setAssignmentFilter("all");
-                  setDateFilter("all");
-                  setSearchQuery("");
-                }}
-                className="text-[#0B3D2E] hover:underline font-semibold"
-              >
-                {db.filters.resetFilters}
-              </button>
-            )}
-          </div>
+      {/* Results counter */}
+      <div className="flex items-center justify-between text-xs text-slate-500 px-0.5">
+        <span>
+          {db.showingCardsBefore}{" "}
+          <strong className="text-[#0F284E] font-bold">
+            {filteredEnquiries.length}
+          </strong>{" "}
+          {filteredEnquiries.length === 1
+            ? db.showingCardSingular
+            : db.showingCardPlural}
+        </span>
+      </div>
 
-          {filteredEnquiries.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[var(--color-border-subtle)] bg-white p-12 text-center space-y-3">
-              <Calendar className="h-10 w-10 text-[#BCA77B] mx-auto opacity-60" />
-              <h3 className="font-display text-lg font-bold text-[#0B3D2E]">{db.emptyTitle}</h3>
-              <p className="text-xs text-[#171D19]/60 max-w-sm mx-auto">
-                {db.emptyBody}
-              </p>
-              <button
-                onClick={() => setIsNewBookingModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded bg-[#0B3D2E] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#F7F6F2]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>{db.createBookingBtn}</span>
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredEnquiries.map((enq) => {
-                const badge = getStatusBadge(enq.status);
-                const cleanPhone = enq.customerPhone.replace(/[^0-9]/g, "");
-                const waText = `${db.whatsappBookingGreeting}${enq.customerName}${db.whatsappBookingMid}${enq.referenceCode}]:`;
-                const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`;
-                const displayAssignedVehicle = getDisplayVehicleName(enq.assignedVehicleName);
+      {/* VIEW 1: CARDS */}
+      {viewMode === "cards" &&
+        (filteredEnquiries.length === 0 ? (
+          renderEmptyState()
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 sm:gap-5">
+            {filteredEnquiries.map((enq) => {
+              const badge = getStatusBadge(enq.status);
+              const cleanPhone = enq.customerPhone.replace(/[^0-9]/g, "");
+              const waText = `${db.whatsappBookingGreeting}${enq.customerName}${db.whatsappBookingMid}${enq.referenceCode}]:`;
+              const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                waText
+              )}`;
+              const displayAssignedVehicle = getDisplayVehicleName(
+                enq.assignedVehicleName
+              );
+              const flightNum =
+                typeof enq.serviceSpecificData?.flightNumber === "string"
+                  ? enq.serviceSpecificData.flightNumber
+                  : "";
 
-                return (
-                  <div
-                    key={enq.id}
-                    className="group rounded-xl border border-[#CBD5E1] bg-white shadow-xs hover:shadow-md hover:border-[#0F284E]/40 transition-all flex flex-col justify-between overflow-hidden"
-                  >
-                    {/* Top Section */}
-                    <div>
-                      {/* Card Header: Ref code + Status */}
-                      <div className="p-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-bold text-xs text-[#0F284E] bg-white px-2 py-0.5 rounded border border-[#CBD5E1]">
-                            {enq.referenceCode}
-                          </span>
-                          <button
-                            onClick={() => {
-                              navigator.clipboard.writeText(enq.referenceCode);
-                              showToast(`${db.copiedPrefix}${enq.referenceCode}`);
-                            }}
-                            className="text-[#64748B] hover:text-[#0F284E] p-1 rounded hover:bg-white"
-                            title={db.card.copyRefTitle}
-                          >
-                            <Copy className="h-3 w-3" />
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          {getProximityBadge(enq.pickupDate)}
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${badge.bg}`}
-                          >
-                            <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
-                            {badge.label}
-                          </span>
-                        </div>
+              return (
+                <div
+                  key={enq.id}
+                  className="group rounded-2xl border border-slate-200 bg-white shadow-2xs hover:shadow-md hover:border-[#0F284E]/30 transition-all flex flex-col justify-between overflow-hidden"
+                >
+                  <div>
+                    {/* Header */}
+                    <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Link
+                          href={`/admin/enquiries/${enq.id}`}
+                          className="font-mono font-bold text-xs text-[#0F284E] hover:underline truncate"
+                        >
+                          {enq.referenceCode}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ok = await copyTextSafely(enq.referenceCode);
+                            if (ok) {
+                              showToast(
+                                `${db.copiedPrefix}${enq.referenceCode}`,
+                                "info",
+                                2500
+                              );
+                            }
+                          }}
+                          className="text-slate-400 hover:text-[#0F284E] p-1 rounded-md hover:bg-white transition-colors cursor-pointer"
+                          title={db.card.copyRefTitle}
+                        >
+                          <Copy className="h-3 w-3" />
+                        </button>
                       </div>
 
-                      {/* Main Crucial Details */}
-                      <div className="p-4 space-y-3">
-                        {/* Customer & Quick Contact */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <h4 className="font-bold text-sm text-[#0F284E] truncate">
-                              {enq.customerName}
-                            </h4>
-                            <p className="text-xs text-[#64748B] font-mono mt-0.5">
-                              {enq.customerPhone}
-                            </p>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {getProximityBadge(enq.pickupDate)}
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${badge.bg}`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${badge.dot}`}
+                          />
+                          {badge.label}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Body */}
+                    <div className="p-4 space-y-3">
+                      {/* Customer + Direct Contact */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-sm text-slate-900 truncate">
+                            {enq.customerName}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-0.5">
+                            <span className="font-mono">{enq.customerPhone}</span>
+                            <span>&bull;</span>
+                            <span>
+                              {enq.passengerCount}{" "}
+                              {enq.passengerCount === 1
+                                ? db.card.paxSingular
+                                : db.card.paxPlural}
+                            </span>
                           </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <a
+                            href={`tel:${enq.customerPhone}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#0F284E] hover:text-[#0F284E] transition-colors"
+                            title={db.card.callTitle}
+                            aria-label={db.card.callTitle}
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                          </a>
                           <a
                             href={waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-300 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 shrink-0 transition-colors"
-                            title="Chat on WhatsApp"
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
+                            title={db.card.whatsappTitle}
                           >
                             <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
                             <span>WhatsApp</span>
                           </a>
                         </div>
+                      </div>
 
-                        {/* Service & Pickup Schedule */}
-                        <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 space-y-1.5 text-xs">
-                          <div className="flex items-center gap-2 font-semibold text-[#0B3D2E]">
+                      {/* Journey Details Box */}
+                      <div className="rounded-xl bg-slate-50 border border-slate-100 p-3 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-bold text-[#0F284E] truncate">
                             {getServiceIcon(enq.serviceType)}
-                            <span className="capitalize">{getServiceName(enq.serviceType)}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[#1E293B]">
-                            <Calendar className="h-3.5 w-3.5 text-[#EAB308]" />
-                            <span className="font-medium">{enq.pickupDate}</span>
-                            <span className="text-[#64748B]">at</span>
-                            <span className="font-semibold text-[#0F284E]">{enq.pickupTime}</span>
-                          </div>
-                          <div className="text-[11px] text-[#64748B] flex items-center gap-1 truncate pt-0.5">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
-                            <span className="truncate">{enq.pickupLocation}</span>
-                            {enq.dropoffLocation && (
-                              <>
-                                <span className="text-[#94A3B8]">→</span>
-                                <span className="truncate">{enq.dropoffLocation}</span>
-                              </>
-                            )}
-                          </div>
+                            <span className="truncate">
+                              {getServiceName(enq.serviceType)}
+                            </span>
+                          </span>
+                          {enq.quotedPriceRwf ? (
+                            <span className="font-mono text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-0.5 shrink-0">
+                              {enq.quotedPriceRwf.toLocaleString()} RWF
+                            </span>
+                          ) : null}
                         </div>
 
-                        {/* Vehicle Assignment Status */}
-                        {displayAssignedVehicle ? (
-                          <div className="rounded-md border border-[#0B3D2E]/20 bg-[#0B3D2E]/5 px-2.5 py-2 flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Car className="h-4 w-4 text-[#0B3D2E] shrink-0" />
-                              <div className="min-w-0">
-                                <span className="font-bold text-[#0B3D2E] block truncate">{displayAssignedVehicle}</span>
-                                {enq.driverName && (
-                                  <span className="text-[10px] text-[#64748B] block truncate">Driver: {enq.driverName}</span>
-                                )}
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => {
-                                setAssigningEnquiry(enq);
-                                setAssignVehicleId(enq.assignedVehicleId || "");
-                                setAssignVehicleName(enq.assignedVehicleName || "");
-                                setAssignDriverName(enq.driverName || "");
-                                setAssignDriverPhone(enq.driverPhone || "");
-                              }}
-                              className="text-[10px] font-bold text-[#0B3D2E] hover:underline uppercase shrink-0 ml-2"
-                            >
-                              Edit
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="rounded-md border border-[#FACC15] bg-[#FEF9C3] px-2.5 py-1.5 flex items-center justify-between text-xs text-yellow-900">
-                            <div className="flex items-center gap-1.5">
-                              <AlertTriangle className="h-3.5 w-3.5 text-yellow-700 shrink-0" />
-                              <span className="font-semibold text-[11px]">Needs Vehicle</span>
-                            </div>
-                            <button
-                              onClick={() => {
-                                setAssigningEnquiry(enq);
-                                setAssignVehicleId("");
-                                setAssignVehicleName("");
-                                setAssignDriverName("");
-                                setAssignDriverPhone("");
-                              }}
-                              className="text-[10px] font-bold text-yellow-900 bg-white/80 hover:bg-white px-2 py-0.5 rounded border border-yellow-300 uppercase shrink-0"
-                            >
-                              Assign
-                            </button>
-                          </div>
-                        )}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <Calendar className="h-3.5 w-3.5 text-amber-500" />
+                            <span>{enq.pickupDate}</span>
+                            <span className="text-slate-400">
+                              {db.card.atWord}
+                            </span>
+                            <strong className="font-mono text-[#0F284E]">
+                              {enq.pickupTime}
+                            </strong>
+                          </span>
+                          {flightNum && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-sky-800">
+                              <Plane className="h-2.5 w-2.5" />
+                              {flightNum}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-600 truncate">
+                          <MapPin className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                          <span className="truncate font-medium">
+                            {enq.pickupLocation}
+                          </span>
+                          {enq.dropoffLocation && (
+                            <>
+                              <span className="text-slate-400">&rarr;</span>
+                              <span className="truncate">
+                                {enq.dropoffLocation}
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Card Actions Footer */}
-                    <div className="p-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2">
-                      {/* Status Dropdown */}
-                      <select
-                        value={enq.status}
-                        onChange={(e) => handleQuickStatusChange(enq.id, e.target.value as any)}
-                        className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs font-semibold text-[#0F284E] focus:outline-none focus:ring-1 focus:ring-[#0F284E]"
-                      >
-                        <option value="New">{db.statuses.New}</option>
-                        <option value="Contacted">{db.statuses.Contacted}</option>
-                        <option value="Quoted">{db.statuses.Quoted}</option>
-                        <option value="Confirmed">{db.statuses.Confirmed}</option>
-                        <option value="Completed">{db.statuses.Completed}</option>
-                        <option value="Cancelled">{db.statuses.Cancelled}</option>
-                      </select>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() => handleOpenInvoiceForBooking(enq.id)}
-                          disabled={isLoadingInvoice}
-                          className="inline-flex items-center gap-1 rounded border border-[#0F284E] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F284E] hover:bg-[#0F284E] hover:text-white transition-colors"
-                          title="Generate or view official tax invoice"
-                        >
-                          <Receipt className="h-3.5 w-3.5 text-[#EAB308]" />
-                          <span>Invoice</span>
-                        </button>
-
-                        <Link
-                          href={`/admin/enquiries/${enq.id}`}
-                          className="inline-flex items-center gap-1 rounded bg-[#0B3D2E] hover:bg-[#06281E] px-3 py-1 text-xs font-semibold text-white transition-colors"
-                        >
-                          <span>View More</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-[#FACC15]" />
-                        </Link>
-                      </div>
+                      {/* Vehicle Allocation Strip */}
+                      {displayAssignedVehicle ? (
+                        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Car className="h-4 w-4 text-emerald-700 shrink-0" />
+                            <div className="min-w-0">
+                              <span className="font-bold text-slate-900 block truncate">
+                                {displayAssignedVehicle}
+                              </span>
+                              {enq.driverName && (
+                                <span className="text-[11px] text-slate-500 block truncate">
+                                  {db.card.driverPrefix}
+                                  {enq.driverName}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openAssignModal(enq)}
+                            className="text-[11px] font-bold text-[#0F284E] hover:underline shrink-0 cursor-pointer"
+                          >
+                            {db.card.reassign}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[11px]">
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            <span>{db.card.pendingVehicleAssignment}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openAssignModal(enq)}
+                            className="rounded-lg bg-white hover:bg-amber-100 border border-amber-300 px-2.5 py-1 text-[11px] font-bold text-amber-950 transition-colors shrink-0 cursor-pointer"
+                          >
+                            {db.card.assignFleet}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* VIEW 2: COMPACT TABLE VIEW */}
-      {viewMode === "table" && (
-        <div className="rounded-xl border border-[var(--color-border-subtle)] bg-white shadow-sm overflow-hidden">
-          <div className="p-4 border-b border-[var(--color-border-subtle)] flex items-center justify-between">
-            <h3 className="font-display text-lg font-bold text-[#0B3D2E]">
-              {db.table.masterListPrefix} ({filteredEnquiries.length})
-            </h3>
-            <span className="text-xs text-[#171D19]/60">
-              {db.table.showingFiltered}
-            </span>
-          </div>
+                  {/* Card Footer */}
+                  <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+                    <select
+                      aria-label={db.filters.statusLabel}
+                      disabled={updatingStatusId === enq.id}
+                      value={enq.status}
+                      onChange={(e) =>
+                        handleQuickStatusChange(
+                          enq.id,
+                          e.target.value as EnquiryRecord["status"]
+                        )
+                      }
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F284E] focus:border-[#0F284E] focus:outline-none disabled:opacity-50 max-w-[130px]"
+                    >
+                      <option value="New">{db.statuses.New}</option>
+                      <option value="Contacted">{db.statuses.Contacted}</option>
+                      <option value="Quoted">{db.statuses.Quoted}</option>
+                      <option value="Confirmed">{db.statuses.Confirmed}</option>
+                      <option value="Completed">{db.statuses.Completed}</option>
+                      <option value="Cancelled">{db.statuses.Cancelled}</option>
+                    </select>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[var(--color-border-subtle)] text-[#171D19]/50 uppercase font-mono bg-[#F7F6F2]">
-                <tr>
-                  <th className="py-3 px-4">{db.table.colReference}</th>
-                  <th className="py-3 px-4">{db.table.colCustomer}</th>
-                  <th className="py-3 px-4">{db.table.colService}</th>
-                  <th className="py-3 px-4">{db.table.colPickupDateTime}</th>
-                  <th className="py-3 px-4">{db.table.colRoute}</th>
-                  <th className="py-3 px-4">{db.table.colAssignedVehicle}</th>
-                  <th className="py-3 px-4">{db.table.colStatus}</th>
-                  <th className="py-3 px-4 text-right">{db.table.colActions}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--color-border-subtle)]">
-                {filteredEnquiries.map((enq) => {
-                  const badge = getStatusBadge(enq.status);
-                  const cleanPhone = enq.customerPhone.replace(/[^0-9]/g, "");
-                  const waUrl = `https://wa.me/${cleanPhone}`;
-                  const displayAssignedVehicle = getDisplayVehicleName(enq.assignedVehicleName);
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickNoteEnquiry(enq);
+                          setQuickNoteText("");
+                        }}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#0F284E] hover:text-[#0F284E] transition-colors cursor-pointer"
+                        title={db.card.addNoteTooltip}
+                        aria-label={db.card.addNoteTooltip}
+                      >
+                        <StickyNote className="h-3.5 w-3.5" />
+                      </button>
 
-                  return (
-                    <tr key={enq.id} className="hover:bg-[#F7F6F2]/60 transition-colors">
-                      <td className="py-3 px-4">
-                        <span className="font-mono font-bold text-[#0B3D2E] block">
-                          {enq.referenceCode}
-                        </span>
-                        <span className="text-[10px] text-[#171D19]/50 font-mono">
-                          {new Date(enq.createdAt).toLocaleDateString(dateLocale)}
-                        </span>
-                      </td>
-
-                      <td className="py-3 px-4">
-                        <strong className="text-[#0B3D2E] block">{enq.customerName}</strong>
-                        <div className="flex items-center gap-2 text-[11px] text-[#171D19]/60">
-                          <span>{enq.customerPhone}</span>
-                          <a
-                            href={waUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-emerald-700 hover:underline font-semibold"
-                          >
-                            {db.waShort}
-                          </a>
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-4">
-                        <span className="font-medium text-[#171D19] block">
-                          {getServiceName(enq.serviceType)}
-                        </span>
-                        {enq.serviceSpecificData?.flightNumber && (
-                          <span className="text-[10px] font-mono text-sky-700">
-                            ✈️ {enq.serviceSpecificData.flightNumber}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4">
-                        <div className="font-mono font-semibold text-[#0B3D2E]">
-                          {enq.pickupDate} {enq.pickupTime}
-                        </div>
-                        <div className="mt-0.5">{getProximityBadge(enq.pickupDate)}</div>
-                      </td>
-
-                      <td className="py-3 px-4 max-w-[200px]">
-                        <span className="truncate block font-medium text-[#171D19]">
-                          {enq.pickupLocation}
-                        </span>
-                        {enq.dropoffLocation && (
-                          <span className="truncate block text-[11px] text-[#171D19]/60">
-                            &rarr; {enq.dropoffLocation}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4">
-                        {displayAssignedVehicle ? (
-                          <span className="font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 block truncate max-w-[160px]">
-                            {displayAssignedVehicle}
-                          </span>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenInvoiceForBooking(enq.id)}
+                        disabled={loadingInvoiceId === enq.id}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F284E] hover:border-[#0F284E] hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+                        title={
+                          locale === "fr"
+                            ? "Générer ou voir la facture"
+                            : "Generate or view invoice"
+                        }
+                      >
+                        {loadingInvoiceId === enq.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <button
-                            onClick={() => {
-                              setAssigningEnquiry(enq);
-                              setAssignVehicleId("");
-                              setAssignVehicleName("");
-                              setAssignDriverName("");
-                              setAssignDriverPhone("");
-                            }}
-                            className="rounded bg-yellow-100 px-2 py-0.5 text-[10px] font-bold text-yellow-950 border border-yellow-300 hover:bg-yellow-200"
-                          >
-                            {db.table.assignVehicleBtn}
-                          </button>
+                          <Receipt className="h-3.5 w-3.5 text-amber-500" />
                         )}
-                      </td>
+                        <span>{locale === "fr" ? "Facture" : "Invoice"}</span>
+                      </button>
 
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border ${badge.bg}`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
-                          {badge.label}
-                        </span>
-                      </td>
-
-                      <td className="py-3 px-4 text-right space-x-2">
-                        <button
-                          onClick={() => handleOpenInvoiceForBooking(enq.id)}
-                          className="inline-flex items-center gap-1 rounded bg-[#0F284E]/10 hover:bg-[#0F284E] hover:text-white px-2 py-0.5 text-[11px] font-semibold text-[#0F284E] transition-all"
-                          title="View / Print Tax Invoice"
-                        >
-                          <Receipt className="h-3 w-3 text-[#BCA77B]" />
-                          <span>Invoice</span>
-                        </button>
-
-                        <Link
-                          href={`/admin/enquiries/${enq.id}`}
-                          className="text-[#0B3D2E] hover:text-[#BCA77B] font-semibold underline"
-                        >
-                          {db.table.detailsLink}
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      <Link
+                        href={`/admin/enquiries/${enq.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0F284E] hover:bg-[#1A3E72] px-3 py-1.5 text-xs font-semibold text-white transition-colors whitespace-nowrap"
+                      >
+                        <span>{db.card.manageBtn}</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-[#FACC15]" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
-      )}
+        ))}
 
-      {/* VIEW 3: PIPELINE KANBAN BOARD */}
+      {/* VIEW 2: TABLE */}
+      {viewMode === "table" &&
+        (filteredEnquiries.length === 0 ? (
+          renderEmptyState()
+        ) : (
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 text-slate-500 uppercase font-mono text-[11px] bg-slate-50">
+                  <tr>
+                    <th className="py-3.5 px-4">{db.table.colReference}</th>
+                    <th className="py-3.5 px-4">{db.table.colCustomer}</th>
+                    <th className="py-3.5 px-4">{db.table.colService}</th>
+                    <th className="py-3.5 px-4">{db.table.colPickupDateTime}</th>
+                    <th className="py-3.5 px-4">{db.table.colRoute}</th>
+                    <th className="py-3.5 px-4">
+                      {db.table.colAssignedVehicle}
+                    </th>
+                    <th className="py-3.5 px-4">{db.table.colStatus}</th>
+                    <th className="py-3.5 px-4 text-right">
+                      {db.table.colActions}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredEnquiries.map((enq) => {
+                    const cleanPhone = enq.customerPhone.replace(/[^0-9]/g, "");
+                    const waUrl = `https://wa.me/${cleanPhone}`;
+                    const displayAssignedVehicle = getDisplayVehicleName(
+                      enq.assignedVehicleName
+                    );
+                    const flightNum =
+                      typeof enq.serviceSpecificData?.flightNumber === "string"
+                        ? enq.serviceSpecificData.flightNumber
+                        : "";
+
+                    return (
+                      <tr
+                        key={enq.id}
+                        className="hover:bg-slate-50/80 transition-colors"
+                      >
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <Link
+                            href={`/admin/enquiries/${enq.id}`}
+                            className="font-mono font-bold text-[#0F284E] hover:underline block"
+                          >
+                            {enq.referenceCode}
+                          </Link>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {new Date(enq.createdAt).toLocaleDateString(
+                              dateLocale
+                            )}
+                          </span>
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <strong className="text-slate-900 block">
+                            {enq.customerName}
+                          </strong>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                            <span className="font-mono">
+                              {enq.customerPhone}
+                            </span>
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-emerald-600 hover:underline font-bold"
+                            >
+                              {db.waShort}
+                            </a>
+                          </div>
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                            {getServiceIcon(enq.serviceType)}
+                            <span>{getServiceName(enq.serviceType)}</span>
+                          </span>
+                          {flightNum && (
+                            <span className="block text-[10px] font-mono text-sky-700 mt-0.5">
+                              {flightNum}
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="font-mono font-bold text-[#0F284E]">
+                            {enq.pickupDate} {enq.pickupTime}
+                          </div>
+                          <div className="mt-1">
+                            {getProximityBadge(enq.pickupDate)}
+                          </div>
+                        </td>
+
+                        <td className="py-3.5 px-4 max-w-[200px]">
+                          <span className="truncate block font-medium text-slate-800">
+                            {enq.pickupLocation}
+                          </span>
+                          {enq.dropoffLocation && (
+                            <span className="truncate block text-[11px] text-slate-500">
+                              &rarr; {enq.dropoffLocation}
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          {displayAssignedVehicle ? (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(enq)}
+                              className="font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 block truncate max-w-[170px] cursor-pointer text-left"
+                            >
+                              {displayAssignedVehicle}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(enq)}
+                              className="rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 border border-amber-300 hover:bg-amber-100 cursor-pointer whitespace-nowrap"
+                            >
+                              {stripLeadingPlus(db.table.assignVehicleBtn)}
+                            </button>
+                          )}
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <select
+                            aria-label={db.table.colStatus}
+                            disabled={updatingStatusId === enq.id}
+                            value={enq.status}
+                            onChange={(e) =>
+                              handleQuickStatusChange(
+                                enq.id,
+                                e.target.value as EnquiryRecord["status"]
+                              )
+                            }
+                            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-[#0F284E] focus:border-[#0F284E] focus:outline-none"
+                          >
+                            <option value="New">{db.statuses.New}</option>
+                            <option value="Contacted">
+                              {db.statuses.Contacted}
+                            </option>
+                            <option value="Quoted">{db.statuses.Quoted}</option>
+                            <option value="Confirmed">
+                              {db.statuses.Confirmed}
+                            </option>
+                            <option value="Completed">
+                              {db.statuses.Completed}
+                            </option>
+                            <option value="Cancelled">
+                              {db.statuses.Cancelled}
+                            </option>
+                          </select>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQuickNoteEnquiry(enq);
+                                setQuickNoteText("");
+                              }}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-[#0F284E] hover:text-[#0F284E] cursor-pointer"
+                              title={db.card.addNoteTooltip}
+                            >
+                              <StickyNote className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={loadingInvoiceId === enq.id}
+                              onClick={() =>
+                                handleOpenInvoiceForBooking(enq.id)
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:border-[#0F284E] px-2.5 py-1 text-[11px] font-semibold text-[#0F284E] transition-colors cursor-pointer"
+                            >
+                              <Receipt className="h-3 w-3 text-amber-500" />
+                              <span>
+                                {locale === "fr" ? "Facture" : "Invoice"}
+                              </span>
+                            </button>
+                            <Link
+                              href={`/admin/enquiries/${enq.id}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#0F284E] hover:bg-[#1A3E72] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
+                            >
+                              {db.table.detailsLink}
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+
+      {/* VIEW 3: PIPELINE KANBAN */}
       {viewMode === "kanban" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-start">
           {kanbanColumns.map((col) => {
-            const columnItems = filteredEnquiries.filter((e) => e.status === col.status);
+            const columnItems = filteredEnquiries.filter(
+              (e) => e.status === col.status
+            );
 
             return (
               <div
                 key={col.status}
-                className={`rounded-xl border ${col.color} p-3.5 space-y-3 min-h-[500px] flex flex-col`}
+                className={`rounded-2xl border border-slate-200 border-t-4 ${col.border} bg-slate-50/80 p-3 space-y-3 min-h-[420px] flex flex-col`}
               >
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border-subtle)]">
-                  <div className="flex items-center gap-1.5 font-bold text-xs text-[#0B3D2E]">
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2 font-bold text-xs text-slate-800">
+                    <span className={`h-2 w-2 rounded-full ${col.dot}`} />
                     <span>{col.title}</span>
                   </div>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-mono font-bold text-[#0B3D2E] shadow-sm border border-[var(--color-border-subtle)]">
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-mono font-bold text-[#0F284E] border border-slate-200">
                     {columnItems.length}
                   </span>
                 </div>
 
-                <div className="space-y-3 flex-1 overflow-y-auto">
-                  {columnItems.map((enq) => (
-                    <div
-                      key={enq.id}
-                      className="rounded-lg border border-[var(--color-border-subtle)] bg-white p-3 shadow-sm hover:shadow-md transition-all space-y-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-[11px] text-[#0B3D2E]">
-                          {enq.referenceCode}
-                        </span>
-                        {getProximityBadge(enq.pickupDate)}
-                      </div>
+                <div className="space-y-2.5 flex-1">
+                  {columnItems.map((enq) => {
+                    const displayVehicle = getDisplayVehicleName(
+                      enq.assignedVehicleName
+                    );
+                    return (
+                      <div
+                        key={enq.id}
+                        className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs hover:shadow-sm transition-all space-y-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <Link
+                            href={`/admin/enquiries/${enq.id}`}
+                            className="font-mono font-bold text-[11px] text-[#0F284E] hover:underline truncate"
+                          >
+                            {enq.referenceCode}
+                          </Link>
+                          {getProximityBadge(enq.pickupDate)}
+                        </div>
 
-                      <div>
-                        <strong className="text-[#0B3D2E] block">{enq.customerName}</strong>
-                        <span className="text-[11px] text-[#171D19]/60">{enq.customerPhone}</span>
-                      </div>
+                        <div>
+                          <strong className="text-slate-900 block truncate">
+                            {enq.customerName}
+                          </strong>
+                          <span className="text-[11px] font-mono text-slate-500">
+                            {enq.customerPhone}
+                          </span>
+                        </div>
 
-                      <div className="text-[11px] text-[#171D19]/80 font-mono bg-[#F7F6F2] p-1.5 rounded">
-                        <div>📅 {enq.pickupDate} {db.card.atWord} {enq.pickupTime}</div>
-                        <div className="truncate text-[#0B3D2E] font-medium">📍 {enq.pickupLocation}</div>
-                      </div>
+                        <div className="rounded-lg bg-slate-50 border border-slate-100 p-2 space-y-1 text-[11px] text-slate-600">
+                          <div className="flex items-center gap-1.5 font-mono font-semibold text-[#0F284E]">
+                            <Calendar className="h-3 w-3 text-amber-500 shrink-0" />
+                            <span>
+                              {enq.pickupDate} {enq.pickupTime}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 truncate">
+                            <MapPin className="h-3 w-3 text-emerald-600 shrink-0" />
+                            <span className="truncate">
+                              {enq.pickupLocation}
+                            </span>
+                          </div>
+                        </div>
 
-                      <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[var(--color-border-subtle)]">
-                        <span className="font-semibold text-[#BCA77B]">
-                          {getServiceName(enq.serviceType)}
-                        </span>
-                        <Link
-                          href={`/admin/enquiries/${enq.id}`}
-                          className="text-[#0B3D2E] hover:underline font-bold"
-                        >
-                          {db.kanban.manageArrow}
-                        </Link>
+                        {displayVehicle ? (
+                          <div className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 truncate">
+                            {displayVehicle}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openAssignModal(enq)}
+                            className="w-full rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 py-1 text-[11px] font-bold text-amber-900 cursor-pointer"
+                          >
+                            {db.card.assignFleet}
+                          </button>
+                        )}
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                          <select
+                            aria-label="Move stage"
+                            disabled={updatingStatusId === enq.id}
+                            value={enq.status}
+                            onChange={(e) =>
+                              handleQuickStatusChange(
+                                enq.id,
+                                e.target.value as EnquiryRecord["status"]
+                              )
+                            }
+                            className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-1 text-[10px] font-bold text-[#0F284E] focus:outline-none max-w-[105px]"
+                          >
+                            <option value="New">{db.statuses.New}</option>
+                            <option value="Contacted">
+                              {db.statuses.Contacted}
+                            </option>
+                            <option value="Quoted">{db.statuses.Quoted}</option>
+                            <option value="Confirmed">
+                              {db.statuses.Confirmed}
+                            </option>
+                            <option value="Completed">
+                              {db.statuses.Completed}
+                            </option>
+                            <option value="Cancelled">
+                              {db.statuses.Cancelled}
+                            </option>
+                          </select>
+
+                          <Link
+                            href={`/admin/enquiries/${enq.id}`}
+                            className="text-[11px] text-[#0F284E] hover:underline font-bold shrink-0"
+                          >
+                            {db.kanban.manageArrow}
+                          </Link>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
 
                   {columnItems.length === 0 && (
-                    <div className="py-8 text-center text-xs text-[#171D19]/40 italic">
+                    <div className="py-10 text-center text-xs text-slate-400">
                       {db.kanban.emptyStage}
                     </div>
                   )}
@@ -1370,570 +1945,739 @@ export function AdminBookingsDashboard({
         </div>
       )}
 
-      {/* VIEW 4: PICKUP SCHEDULE / AGENDA */}
-      {viewMode === "schedule" && (
-        <div className="space-y-6">
-          {scheduleGroups.map((group) => (
-            <div
-              key={group.title}
-              className="rounded-xl border border-[var(--color-border-subtle)] bg-white shadow-sm overflow-hidden"
-            >
-              <div className="p-4 bg-[#0B3D2E]/5 border-b border-[var(--color-border-subtle)] flex items-center justify-between">
-                <div>
-                  <h3 className="font-display text-lg font-bold text-[#0B3D2E]">
-                    {group.title}
-                  </h3>
-                  <p className="text-xs text-[#171D19]/60">{group.subtitle}</p>
-                </div>
-                <span className="rounded-full bg-[#0B3D2E] text-[#F7F6F2] font-mono text-xs px-2.5 py-0.5 font-bold">
-                  {group.items.length}{db.schedule.pickupsSuffix}
-                </span>
-              </div>
-
-              <div className="divide-y divide-[var(--color-border-subtle)]">
-                {group.items.map((enq) => {
-                  const badge = getStatusBadge(enq.status);
-                  const displayAssignedVehicle = getDisplayVehicleName(enq.assignedVehicleName);
-                  return (
-                    <div
-                      key={enq.id}
-                      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F7F6F2]/40"
-                    >
-                      <div className="flex items-start gap-4">
-                        <div className="rounded bg-[#0B3D2E] text-[#F7F6F2] px-3 py-2 text-center shrink-0 min-w-[70px]">
-                          <span className="text-[10px] uppercase font-bold tracking-wider text-[#BCA77B] block">
-                            {db.kigaliShort}
-                          </span>
-                          <span className="font-mono text-base font-bold">{enq.pickupTime}</span>
-                        </div>
-
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-xs text-[#0B3D2E]">
-                              {enq.referenceCode}
-                            </span>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${badge.bg}`}
-                            >
-                              {badge.label}
-                            </span>
-                            <span className="text-xs font-semibold text-[#BCA77B] uppercase">
-                              {getServiceName(enq.serviceType)}
-                            </span>
-                          </div>
-
-                          <div className="text-xs font-semibold text-[#0B3D2E]">
-                            {enq.customerName} &bull; {enq.customerPhone} ({enq.passengerCount}{" "}
-                            {enq.passengerCount === 1 ? db.card.paxSingular : db.card.paxPlural})
-                          </div>
-
-                          <div className="text-xs text-[#171D19]/70 flex items-center gap-2">
-                            <span>{db.schedule.pickupPrefix}<strong>{enq.pickupLocation}</strong></span>
-                            {enq.dropoffLocation && <span>&rarr; {db.schedule.destinationPrefix}<strong>{enq.dropoffLocation}</strong></span>}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        {displayAssignedVehicle ? (
-                          <div className="text-right text-xs">
-                            <span className="text-[10px] uppercase text-[#171D19]/50 block">{db.schedule.vehicleLabel}</span>
-                            <strong className="text-emerald-800">{displayAssignedVehicle}</strong>
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              setAssigningEnquiry(enq);
-                              setAssignVehicleId("");
-                              setAssignVehicleName("");
-                              setAssignDriverName("");
-                              setAssignDriverPhone("");
-                            }}
-                            className="rounded bg-yellow-100 text-yellow-950 border border-yellow-300 px-2.5 py-1 text-xs font-bold hover:bg-yellow-200"
-                          >
-                            {db.table.assignVehicleBtn}
-                          </button>
-                        )}
-
-                        <Link
-                          href={`/admin/enquiries/${enq.id}`}
-                          className="rounded bg-[#0B3D2E] text-[#F7F6F2] px-3 py-1.5 text-xs font-semibold hover:bg-[#06281E]"
-                        >
-                          {db.schedule.viewDetails}
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* MODAL 1: ASSIGN VEHICLE & DRIVER */}
-      {assigningEnquiry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#06281E]/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-xl border border-[#BCA77B]/40 bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-3">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#BCA77B]">
-                  {db.assignModal.eyebrow}
-                </span>
-                <h3 className="font-display text-xl font-bold text-[#0B3D2E]">
-                  {db.assignModal.title}
-                </h3>
-              </div>
-              <button
-                onClick={() => setAssigningEnquiry(null)}
-                className="rounded p-1 text-[#171D19]/40 hover:text-[#171D19]"
+      {/* VIEW 4: SCHEDULE / AGENDA */}
+      {viewMode === "schedule" &&
+        (scheduleGroups.length === 0 ? (
+          renderEmptyState()
+        ) : (
+          <div className="space-y-5">
+            {scheduleGroups.map((group) => (
+              <div
+                key={group.title}
+                className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden"
               >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+                <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${group.accent}`}
+                    />
+                    <div>
+                      <h3 className="font-display text-base font-bold text-[#0F284E]">
+                        {group.title}
+                      </h3>
+                      <p className="text-xs text-slate-500">{group.subtitle}</p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-[#0F284E] text-white font-mono text-xs px-3 py-1 font-bold">
+                    {group.items.length}
+                    {db.schedule.pickupsSuffix}
+                  </span>
+                </div>
 
-            <p className="text-xs text-[#171D19]/70">
-              {db.assignModal.allocatingFor}{" "}
-              <strong className="font-mono text-[#0B3D2E]">
-                {assigningEnquiry.referenceCode}
-              </strong>{" "}
-              ({assigningEnquiry.customerName} &bull; {assigningEnquiry.pickupDate} {db.card.atWord}{" "}
-              {assigningEnquiry.pickupTime}).
-            </p>
-
-            <form onSubmit={handleAssignVehicle} className="space-y-4 text-xs">
-              <div className="space-y-1">
-                <label className="font-semibold text-[#171D19] block">
-                  {db.assignModal.selectVehicleLabel}
-                </label>
-                <select
-                  value={assignVehicleName}
-                  onChange={(e) => {
-                    const selectedName = e.target.value;
-                    setAssignVehicleName(selectedName);
-                    const found = vehicles.find((v) => v.name === selectedName);
-                    if (found) setAssignVehicleId(found.id);
-                  }}
-                  required
-                  className="w-full rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2.5 text-xs text-[#171D19] focus:outline-none"
-                >
-                  <option value="">{db.assignModal.choosePlaceholder}</option>
-                  {vehicles.map((rawV) => {
-                    const v = localizeVehicle(rawV, locale);
+                <div className="divide-y divide-slate-100">
+                  {group.items.map((enq) => {
+                    const badge = getStatusBadge(enq.status);
+                    const displayAssignedVehicle = getDisplayVehicleName(
+                      enq.assignedVehicleName
+                    );
                     return (
-                      <option key={rawV.id} value={rawV.name}>
-                        {v.name} ({v.passengerCapacity ? `${v.passengerCapacity} ${dict.common.seatsLabel}` : dict.common.customWord})
-                      </option>
+                      <div
+                        key={enq.id}
+                        className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
+                      >
+                        <div className="flex items-start gap-4 min-w-0">
+                          <div className="rounded-xl bg-[#0F284E] text-white px-3 py-2 text-center shrink-0 min-w-[78px]">
+                            <span className="text-[10px] uppercase font-bold tracking-wider text-[#FACC15] block">
+                              {db.kigaliShort}
+                            </span>
+                            <span className="font-mono text-base font-extrabold">
+                              {enq.pickupTime}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-bold text-xs text-[#0F284E]">
+                                {enq.referenceCode}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${badge.bg}`}
+                              >
+                                {badge.label}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
+                                {getServiceIcon(enq.serviceType)}
+                                {getServiceName(enq.serviceType)}
+                              </span>
+                            </div>
+
+                            <div className="text-xs font-semibold text-slate-900">
+                              {enq.customerName} &bull;{" "}
+                              <span className="font-mono text-slate-600">
+                                {enq.customerPhone}
+                              </span>{" "}
+                              ({enq.passengerCount}{" "}
+                              {enq.passengerCount === 1
+                                ? db.card.paxSingular
+                                : db.card.paxPlural}
+                              )
+                            </div>
+
+                            <div className="text-xs text-slate-600 flex flex-wrap items-center gap-1.5">
+                              <span>
+                                {db.schedule.pickupPrefix}
+                                <strong className="text-slate-900">
+                                  {enq.pickupLocation}
+                                </strong>
+                              </span>
+                              {enq.dropoffLocation && (
+                                <span>
+                                  &rarr; {db.schedule.destinationPrefix}
+                                  <strong className="text-slate-900">
+                                    {enq.dropoffLocation}
+                                  </strong>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                          {displayAssignedVehicle ? (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(enq)}
+                              className="text-right text-xs rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 hover:bg-emerald-100 cursor-pointer"
+                            >
+                              <span className="text-[10px] uppercase text-emerald-700 font-bold block">
+                                {db.schedule.vehicleLabel}
+                              </span>
+                              <strong className="text-slate-900">
+                                {displayAssignedVehicle}
+                              </strong>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(enq)}
+                              className="rounded-xl bg-amber-50 text-amber-900 border border-amber-300 px-3 py-2 text-xs font-bold hover:bg-amber-100 cursor-pointer"
+                            >
+                              {stripLeadingPlus(db.table.assignVehicleBtn)}
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={loadingInvoiceId === enq.id}
+                            onClick={() => handleOpenInvoiceForBooking(enq.id)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:border-[#0F284E] px-3 py-2 text-xs font-semibold text-[#0F284E] cursor-pointer"
+                          >
+                            <Receipt className="h-3.5 w-3.5 text-amber-500" />
+                            <span>{locale === "fr" ? "Facture" : "Invoice"}</span>
+                          </button>
+
+                          <Link
+                            href={`/admin/enquiries/${enq.id}`}
+                            className="rounded-xl bg-[#0F284E] text-white px-3.5 py-2 text-xs font-semibold hover:bg-[#1A3E72]"
+                          >
+                            {db.schedule.viewDetails}
+                          </Link>
+                        </div>
+                      </div>
                     );
                   })}
-                  <option value="Other Partner Vehicle">{db.assignModal.otherPartnerVehicle}</option>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+
+      {/* MODAL 1: ASSIGN VEHICLE & DRIVER (Custom vehicle input fixed!) */}
+      <AdminModal
+        isOpen={Boolean(assigningEnquiry)}
+        onClose={() => setAssigningEnquiry(null)}
+        eyebrow={db.assignModal.eyebrow}
+        title={db.assignModal.title}
+        subtitle={
+          assigningEnquiry
+            ? `${assigningEnquiry.referenceCode} • ${assigningEnquiry.customerName} (${assigningEnquiry.pickupDate} ${assigningEnquiry.pickupTime})`
+            : undefined
+        }
+        maxWidthClass="max-w-lg"
+      >
+        {assigningEnquiry && (
+          <form onSubmit={handleAssignVehicle} className="p-6 space-y-4 text-xs">
+            <div className="space-y-1.5">
+              <label className="font-bold text-slate-700 block">
+                {db.assignModal.selectVehicleLabel}
+              </label>
+              <select
+                value={assignVehicleChoice}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setAssignVehicleChoice(val);
+                  if (val === CUSTOM_VEHICLE_SENTINEL) {
+                    setAssignVehicleId("custom");
+                  } else {
+                    const found = vehicles.find((v) => v.name === val);
+                    setAssignVehicleId(found ? found.id : "");
+                  }
+                }}
+                required
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+              >
+                <option value="">{db.assignModal.choosePlaceholder}</option>
+                {vehicles.map((rawV) => {
+                  const v = localizeVehicle(rawV, locale);
+                  return (
+                    <option key={rawV.id} value={rawV.name}>
+                      {v.name} (
+                      {v.passengerCapacity
+                        ? `${v.passengerCapacity} ${dict.common.seatsLabel}`
+                        : dict.common.customWord}
+                      )
+                    </option>
+                  );
+                })}
+                <option value={CUSTOM_VEHICLE_SENTINEL}>
+                  {db.assignModal.otherPartnerVehicle}
+                </option>
+              </select>
+            </div>
+
+            {assignVehicleChoice === CUSTOM_VEHICLE_SENTINEL && (
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700 block">
+                  {db.assignModal.customVehicleLabel} *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={assignCustomVehicleName}
+                  onChange={(e) => setAssignCustomVehicleName(e.target.value)}
+                  placeholder={db.assignModal.customVehiclePlaceholder}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700 block">
+                  {db.assignModal.driverNameLabel}
+                </label>
+                <input
+                  type="text"
+                  value={assignDriverName}
+                  onChange={(e) => setAssignDriverName(e.target.value)}
+                  placeholder={db.newBookingModal.driverNamePlaceholder}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700 block">
+                  {db.assignModal.driverPhoneLabel}
+                </label>
+                <input
+                  type="text"
+                  value={assignDriverPhone}
+                  onChange={(e) => setAssignDriverPhone(e.target.value)}
+                  placeholder="+250 788 000 000"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setAssigningEnquiry(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                {db.assignModal.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={isAssigning || !resolvedAssignVehicleName}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-5 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+              >
+                {isAssigning && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>
+                  {isAssigning ? db.assignModal.saving : db.assignModal.save}
+                </span>
+              </button>
+            </div>
+          </form>
+        )}
+      </AdminModal>
+
+      {/* MODAL 2: QUICK INTERNAL STAFF NOTE */}
+      <AdminModal
+        isOpen={Boolean(quickNoteEnquiry)}
+        onClose={() => setQuickNoteEnquiry(null)}
+        eyebrow={ed.privateNotesTitle}
+        title={
+          quickNoteEnquiry
+            ? `${db.noteModal.titlePrefix}${quickNoteEnquiry.referenceCode}`
+            : ""
+        }
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleQuickNoteSubmit} className="p-6 space-y-4 text-xs">
+          <div className="space-y-1.5">
+            <label className="font-bold text-slate-700 block">
+              {db.noteModal.label}
+            </label>
+            <textarea
+              rows={4}
+              value={quickNoteText}
+              onChange={(e) => setQuickNoteText(e.target.value)}
+              placeholder={db.noteModal.placeholder}
+              required
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setQuickNoteEnquiry(null)}
+              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            >
+              {db.noteModal.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingNote || !quickNoteText.trim()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-4 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+            >
+              {isSubmittingNote && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
+              <span>
+                {isSubmittingNote ? db.noteModal.saving : db.noteModal.save}
+              </span>
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* MODAL 3: CREATE WALK-IN / PHONE BOOKING */}
+      <AdminModal
+        isOpen={isNewBookingModalOpen}
+        onClose={() => setIsNewBookingModalOpen(false)}
+        eyebrow={db.newBookingModal.eyebrow}
+        title={db.newBookingModal.title}
+        maxWidthClass="max-w-2xl"
+      >
+        <form
+          onSubmit={handleCreateNewBooking}
+          className="p-6 space-y-5 text-xs"
+        >
+          {/* Section 1: Customer */}
+          <div className="space-y-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F284E] block">
+              {db.newBookingModal.section1}
+            </span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.customerName}
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder={db.newBookingModal.customerNamePlaceholder}
+                  value={newBookingData.customerName}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      customerName: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.phoneWhatsapp}
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="+250 788 123 456"
+                  value={newBookingData.customerPhone}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      customerPhone: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.emailAddress}
+                </label>
+                <input
+                  type="email"
+                  placeholder={db.newBookingModal.emailPlaceholder}
+                  value={newBookingData.customerEmail}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      customerEmail: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Journey */}
+          <div className="space-y-3 pt-3 border-t border-slate-100">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F284E] block">
+              {db.newBookingModal.section2}
+            </span>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="sm:col-span-2">
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.serviceType}
+                </label>
+                <select
+                  value={newBookingData.serviceType}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      serviceType: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                >
+                  <option value="car-rental">
+                    {db.filters.serviceOptions.carRental}
+                  </option>
+                  <option value="airport-transfer">
+                    {db.filters.serviceOptions.airportTransfer}
+                  </option>
+                  <option value="wedding-event">
+                    {db.filters.serviceOptions.weddingEvent}
+                  </option>
+                  <option value="group-transport">
+                    {db.filters.serviceOptions.groupTransport}
+                  </option>
+                  <option value="corporate-transport">
+                    {db.filters.serviceOptions.corporateTransport}
+                  </option>
                 </select>
               </div>
 
-              {assignVehicleName === "Other Partner Vehicle" && (
-                <div className="space-y-1">
-                  <label className="font-semibold text-[#171D19] block">
-                    {db.assignModal.customVehicleLabel}
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.table.colStatus}
+                </label>
+                <select
+                  value={newBookingData.status}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      status: e.target.value as EnquiryRecord["status"],
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                >
+                  <option value="Confirmed">{db.statuses.Confirmed}</option>
+                  <option value="New">{db.statuses.New}</option>
+                  <option value="Quoted">{db.statuses.Quoted}</option>
+                  <option value="Contacted">{db.statuses.Contacted}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.passengerCount}
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={newBookingData.passengerCount}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      passengerCount: Math.max(1, Number(e.target.value) || 1),
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.pickupDate}
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={newBookingData.pickupDate}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      pickupDate: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.pickupTime}
+                </label>
+                <input
+                  type="time"
+                  required
+                  value={newBookingData.pickupTime}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      pickupTime: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {locale === "fr" ? "Date de retour" : "Return Date"}
+                </label>
+                <input
+                  type="date"
+                  min={newBookingData.pickupDate}
+                  value={newBookingData.returnDate}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      returnDate: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.pickupLocation}
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder={db.newBookingModal.pickupLocationPlaceholder}
+                  value={newBookingData.pickupLocation}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      pickupLocation: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.dropoffLocation}
+                </label>
+                <input
+                  type="text"
+                  placeholder={db.newBookingModal.dropoffLocationPlaceholder}
+                  value={newBookingData.dropoffLocation}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      dropoffLocation: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {newBookingData.serviceType === "airport-transfer" && (
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">
+                    {db.newBookingModal.flightNumber}
                   </label>
                   <input
                     type="text"
-                    placeholder={db.assignModal.customVehiclePlaceholder}
-                    onChange={(e) => setAssignVehicleName(e.target.value)}
-                    className="w-full rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2 text-xs"
+                    placeholder={db.newBookingModal.flightNumberPlaceholder}
+                    value={newBookingData.flightNumber}
+                    onChange={(e) =>
+                      setNewBookingData({
+                        ...newBookingData,
+                        flightNumber: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono focus:bg-white focus:border-[#0F284E] focus:outline-none"
                   />
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-semibold text-[#171D19] block">
-                    {db.assignModal.driverNameLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={assignDriverName}
-                    onChange={(e) => setAssignDriverName(e.target.value)}
-                    placeholder={db.newBookingModal.driverNamePlaceholder}
-                    className="w-full rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2 text-xs text-[#171D19]"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-semibold text-[#171D19] block">
-                    {db.assignModal.driverPhoneLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={assignDriverPhone}
-                    onChange={(e) => setAssignDriverPhone(e.target.value)}
-                    placeholder="+250 788 000 000"
-                    className="w-full rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2 text-xs text-[#171D19]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => setAssigningEnquiry(null)}
-                  className="rounded px-4 py-2 text-xs font-semibold text-[#171D19]/70 hover:bg-[#F7F6F2]"
-                >
-                  {db.assignModal.cancel}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isAssigning || !assignVehicleName}
-                  className="rounded bg-[#0B3D2E] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#F7F6F2] hover:bg-[#06281E] disabled:opacity-50"
-                >
-                  {isAssigning ? db.assignModal.saving : db.assignModal.save}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: QUICK NOTE */}
-      {quickNoteEnquiry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#06281E]/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-xl border border-[#BCA77B]/40 bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-3">
-              <h3 className="font-display text-lg font-bold text-[#0B3D2E]">
-                {db.noteModal.titlePrefix}{quickNoteEnquiry.referenceCode}
-              </h3>
-              <button
-                onClick={() => setQuickNoteEnquiry(null)}
-                className="rounded p-1 text-[#171D19]/40 hover:text-[#171D19]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleQuickNoteSubmit} className="space-y-3 text-xs">
-              <div className="space-y-1">
-                <label className="font-semibold text-[#171D19] block">
-                  {db.noteModal.label}
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.quotedPriceRwf}
                 </label>
-                <textarea
-                  rows={4}
-                  value={quickNoteText}
-                  onChange={(e) => setQuickNoteText(e.target.value)}
-                  placeholder={db.noteModal.placeholder}
-                  required
-                  className="w-full rounded-md border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2.5 text-xs text-[#171D19] focus:outline-none"
+                <input
+                  type="number"
+                  min="0"
+                  placeholder={db.newBookingModal.quotedPricePlaceholder}
+                  value={newBookingData.quotedPriceRwf}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      quotedPriceRwf: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Fleet & Driver */}
+          <div className="space-y-3 pt-3 border-t border-slate-100">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F284E] block">
+              {db.newBookingModal.section3}
+            </span>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.assignVehicle}
+                </label>
+                <select
+                  value={newBookingData.assignedVehicleName}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const found = vehicles.find((v) => v.name === name);
+                    setNewBookingData({
+                      ...newBookingData,
+                      assignedVehicleName: name,
+                      assignedVehicleId: found ? found.id : "",
+                    });
+                  }}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                >
+                  <option value="">{db.newBookingModal.noVehicleYet}</option>
+                  {vehicles.map((rawV) => {
+                    const v = localizeVehicle(rawV, locale);
+                    return (
+                      <option key={rawV.id} value={rawV.name}>
+                        {v.name}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.driverName}
+                </label>
+                <input
+                  type="text"
+                  placeholder={db.newBookingModal.driverNamePlaceholder}
+                  value={newBookingData.driverName}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      driverName: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => setQuickNoteEnquiry(null)}
-                  className="rounded px-3 py-1.5 text-xs text-[#171D19]/70 hover:bg-[#F7F6F2]"
-                >
-                  {db.noteModal.cancel}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingNote || !quickNoteText.trim()}
-                  className="rounded bg-[#0B3D2E] px-4 py-1.5 text-xs font-semibold text-[#F7F6F2] hover:bg-[#06281E] disabled:opacity-50"
-                >
-                  {isSubmittingNote ? db.noteModal.saving : db.noteModal.save}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: + CREATE MANUAL BOOKING (Walk-in / Phone Call) */}
-      {isNewBookingModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#06281E]/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl border border-[#BCA77B]/40 bg-white p-6 shadow-2xl space-y-4 my-8">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-3">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#BCA77B]">
-                  {db.newBookingModal.eyebrow}
-                </span>
-                <h3 className="font-display text-xl font-bold text-[#0B3D2E]">
-                  {db.newBookingModal.title}
-                </h3>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  {db.newBookingModal.driverPhone}
+                </label>
+                <input
+                  type="text"
+                  placeholder="+250 788 000 000"
+                  value={newBookingData.driverPhone}
+                  onChange={(e) =>
+                    setNewBookingData({
+                      ...newBookingData,
+                      driverPhone: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                />
               </div>
-              <button
-                onClick={() => setIsNewBookingModalOpen(false)}
-                className="rounded p-1 text-[#171D19]/40 hover:text-[#171D19]"
-              >
-                <X className="h-5 w-5" />
-              </button>
             </div>
 
-            <form onSubmit={handleCreateNewBooking} className="space-y-4 text-xs">
-              {/* Section 1: Customer Details */}
-              <div className="space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#BCA77B] block">
-                  {db.newBookingModal.section1}
-                </span>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.customerName}</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder={db.newBookingModal.customerNamePlaceholder}
-                      value={newBookingData.customerName}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, customerName: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.phoneWhatsapp}</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="+250 788 123 456"
-                      value={newBookingData.customerPhone}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, customerPhone: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.emailAddress}</label>
-                    <input
-                      type="email"
-                      placeholder={db.newBookingModal.emailPlaceholder}
-                      value={newBookingData.customerEmail}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, customerEmail: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Section 2: Journey Logistics */}
-              <div className="space-y-2 pt-2 border-t border-[var(--color-border-subtle)]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#BCA77B] block">
-                  {db.newBookingModal.section2}
-                </span>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.serviceType}</label>
-                    <select
-                      value={newBookingData.serviceType}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, serviceType: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    >
-                      <option value="car-rental">{db.filters.serviceOptions.carRental}</option>
-                      <option value="airport-transfer">{db.filters.serviceOptions.airportTransfer}</option>
-                      <option value="wedding-event">{db.filters.serviceOptions.weddingEvent}</option>
-                      <option value="group-transport">{db.filters.serviceOptions.groupTransport}</option>
-                      <option value="corporate-transport">{db.filters.serviceOptions.corporateTransport}</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.pickupDate}</label>
-                    <input
-                      type="date"
-                      required
-                      value={newBookingData.pickupDate}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, pickupDate: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2 font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.pickupTime}</label>
-                    <input
-                      type="time"
-                      required
-                      value={newBookingData.pickupTime}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, pickupTime: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2 font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.pickupLocation}</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder={db.newBookingModal.pickupLocationPlaceholder}
-                      value={newBookingData.pickupLocation}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, pickupLocation: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.dropoffLocation}</label>
-                    <input
-                      type="text"
-                      placeholder={db.newBookingModal.dropoffLocationPlaceholder}
-                      value={newBookingData.dropoffLocation}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, dropoffLocation: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.passengerCount}</label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="60"
-                      value={newBookingData.passengerCount}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, passengerCount: Number(e.target.value) })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    />
-                  </div>
-
-                  {newBookingData.serviceType === "airport-transfer" && (
-                    <div>
-                      <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.flightNumber}</label>
-                      <input
-                        type="text"
-                        placeholder={db.newBookingModal.flightNumberPlaceholder}
-                        value={newBookingData.flightNumber}
-                        onChange={(e) =>
-                          setNewBookingData({ ...newBookingData, flightNumber: e.target.value })
-                        }
-                        className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2 font-mono"
-                      />
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.quotedPriceRwf}</label>
-                    <input
-                      type="number"
-                      placeholder={db.newBookingModal.quotedPricePlaceholder}
-                      value={newBookingData.quotedPriceRwf}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, quotedPriceRwf: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2 font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Section 3: Fleet & Driver Assignment */}
-              <div className="space-y-2 pt-2 border-t border-[var(--color-border-subtle)]">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#BCA77B] block">
-                  {db.newBookingModal.section3}
-                </span>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.assignVehicle}</label>
-                    <select
-                      value={newBookingData.assignedVehicleName}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, assignedVehicleName: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    >
-                      <option value="">{db.newBookingModal.noVehicleYet}</option>
-                      {vehicles.map((rawV) => {
-                        const v = localizeVehicle(rawV, locale);
-                        return (
-                          <option key={rawV.id} value={rawV.name}>
-                            {v.name}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.driverName}</label>
-                    <input
-                      type="text"
-                      placeholder={db.newBookingModal.driverNamePlaceholder}
-                      value={newBookingData.driverName}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, driverName: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.driverPhone}</label>
-                    <input
-                      type="text"
-                      placeholder="+250 788 000 000"
-                      value={newBookingData.driverPhone}
-                      onChange={(e) =>
-                        setNewBookingData({ ...newBookingData, driverPhone: e.target.value })
-                      }
-                      className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-semibold text-[#171D19] block mb-1">{db.newBookingModal.notesLabel}</label>
-                  <textarea
-                    rows={2}
-                    placeholder={db.newBookingModal.notesPlaceholder}
-                    value={newBookingData.customerNotes}
-                    onChange={(e) =>
-                      setNewBookingData({ ...newBookingData, customerNotes: e.target.value })
-                    }
-                    className="w-full rounded border border-[var(--color-border-subtle)] bg-[#F7F6F2] p-2"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--color-border-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => setIsNewBookingModalOpen(false)}
-                  className="rounded px-4 py-2 font-semibold text-[#171D19]/70 hover:bg-[#F7F6F2]"
-                >
-                  {db.newBookingModal.cancel}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingNewBooking}
-                  className="rounded bg-[#0B3D2E] px-5 py-2 font-semibold uppercase tracking-wider text-[#F7F6F2] hover:bg-[#06281E] disabled:opacity-50"
-                >
-                  {isSubmittingNewBooking ? db.newBookingModal.recording : db.newBookingModal.submit}
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className="font-semibold text-slate-700 block mb-1">
+                {db.newBookingModal.notesLabel}
+              </label>
+              <textarea
+                rows={2}
+                placeholder={db.newBookingModal.notesPlaceholder}
+                value={newBookingData.customerNotes}
+                onChange={(e) =>
+                  setNewBookingData({
+                    ...newBookingData,
+                    customerNotes: e.target.value,
+                  })
+                }
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setIsNewBookingModalOpen(false)}
+              className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            >
+              {db.newBookingModal.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingNewBooking}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-5 py-2.5 font-bold text-white disabled:opacity-50 cursor-pointer"
+            >
+              {isSubmittingNewBooking && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
+              <span>
+                {isSubmittingNewBooking
+                  ? db.newBookingModal.recording
+                  : db.newBookingModal.submit}
+              </span>
+            </button>
+          </div>
+        </form>
+      </AdminModal>
 
       {/* INVOICE MODAL */}
       {invoiceToView && (
         <InvoiceModal
+          key={invoiceToView.id}
           invoice={invoiceToView}
           isOpen={Boolean(invoiceToView)}
           onClose={() => setInvoiceToView(null)}

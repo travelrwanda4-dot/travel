@@ -1,12 +1,26 @@
 import nodemailer from "nodemailer";
-import { EnquiryRecord } from "./seed-data";
+import { type EnquiryRecord } from "./seed-data";
 import { repository } from "./repository";
 import {
   DEFAULT_LOCALE,
-  Locale,
+  type Locale,
   getDictionary,
   getServiceLabelBySlug,
 } from "./i18n";
+
+function escapeHtml(input: string | null | undefined): string {
+  if (!input) return "";
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
 
 export async function sendEnquiryNotifications(
   enquiry: EnquiryRecord,
@@ -16,80 +30,102 @@ export async function sendEnquiryNotifications(
   const port = parseInt(process.env.SMTP_PORT || "465", 10);
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_APP_PASSWORD;
-  const staffEmail = process.env.STAFF_NOTIFICATION_EMAIL || "info@travelrwanda.rw";
+  const staffEmail =
+    process.env.STAFF_NOTIFICATION_EMAIL || "info@travelrwanda.rw";
 
   const dict = getDictionary(locale);
   const e = dict.emails;
-  const serviceLabel = getServiceLabelBySlug(enquiry.serviceType, dict);
-  const preferredChannelLabel =
+  const serviceLabel = escapeHtml(
+    getServiceLabelBySlug(enquiry.serviceType, dict)
+  );
+  const preferredChannelLabel = escapeHtml(
     dict.contact.form.replyMethods[enquiry.preferredContactMethod] ||
-    enquiry.preferredContactMethod.toUpperCase();
+      enquiry.preferredContactMethod.toUpperCase()
+  );
 
   // Check if SMTP is configured
   if (!user || !pass) {
     console.warn(
       `[Email Service] SMTP credentials not configured. Skipping email dispatch for enquiry ${enquiry.referenceCode}.`
     );
-    repository.addNotificationLog({
+    await repository.addNotificationLog({
       enquiryId: enquiry.id,
       recipientType: "staff",
       recipientEmail: staffEmail,
       status: "unconfigured",
-      errorMessage: "SMTP_USER or SMTP_APP_PASSWORD is not set in environment variables.",
+      errorMessage:
+        "SMTP_USER or SMTP_APP_PASSWORD is not set in environment variables.",
       attemptCount: 1,
       lastAttemptAt: new Date().toISOString(),
     });
-    return { success: false, reason: "unconfigured" };
+    return { success: false, reason: "unconfigured" as const };
   }
 
   const transporter = nodemailer.createTransport({
     host,
     port,
-    secure: port === 465, // true for 465, false for 587
+    secure: port === 465,
     auth: {
       user,
       pass,
     },
   });
 
+  const safeRef = escapeHtml(enquiry.referenceCode);
+  const safeName = escapeHtml(enquiry.customerName);
+  const safeEmail = escapeHtml(enquiry.customerEmail);
+  const safePhone = escapeHtml(enquiry.customerPhone);
+  const safePickupLocation = escapeHtml(enquiry.pickupLocation);
+  const safePickupDate = escapeHtml(enquiry.pickupDate);
+  const safePickupTime = escapeHtml(enquiry.pickupTime);
+  const safeReturnDate = escapeHtml(enquiry.returnDate);
+  const safeReturnTime = escapeHtml(enquiry.returnTime || dict.common.notApplicable);
+  const safeTravellerName = escapeHtml(
+    enquiry.travellerName || dict.common.notApplicable
+  );
+  const safeTravellerPhone = escapeHtml(
+    enquiry.travellerPhone || dict.common.notApplicable
+  );
+  const safeNotes = escapeHtml(enquiry.customerNotes);
+
   // 1. Staff Notification Email
   try {
-    const staffSubject = `${e.staffSubjectPrefix}${enquiry.referenceCode} - ${serviceLabel}`;
+    const staffSubject = `${e.staffSubjectPrefix}${enquiry.referenceCode} - ${getServiceLabelBySlug(enquiry.serviceType, dict)}`;
     const staffHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #171D19; line-height: 1.5;">
         <div style="background-color: #0B3D2E; padding: 20px; color: #F7F6F2;">
-          <h2 style="margin: 0; font-size: 20px;">${e.staffNewEnquiryHeader}</h2>
-          <p style="margin: 5px 0 0; color: #BCA77B; font-size: 14px;">${e.staffReferenceLabel} <strong>${enquiry.referenceCode}</strong></p>
+          <h2 style="margin: 0; font-size: 20px;">${escapeHtml(e.staffNewEnquiryHeader)}</h2>
+          <p style="margin: 5px 0 0; color: #BCA77B; font-size: 14px;">${escapeHtml(e.staffReferenceLabel)} <strong>${safeRef}</strong></p>
         </div>
         <div style="padding: 20px; background-color: #F7F6F2; border: 1px solid #E8DECC;">
-          <h3 style="margin-top: 0; color: #0B3D2E;">${e.customerDetailsHeading}</h3>
-          <p><strong>${e.nameLabel}</strong> ${enquiry.customerName}</p>
-          <p><strong>${e.emailLabel}</strong> ${enquiry.customerEmail}</p>
-          <p><strong>${e.phoneWhatsappLabel}</strong> ${enquiry.customerPhone}</p>
-          <p><strong>${e.preferredContactLabel}</strong> ${preferredChannelLabel}</p>
+          <h3 style="margin-top: 0; color: #0B3D2E;">${escapeHtml(e.customerDetailsHeading)}</h3>
+          <p><strong>${escapeHtml(e.nameLabel)}</strong> ${safeName}</p>
+          <p><strong>${escapeHtml(e.emailLabel)}</strong> ${safeEmail}</p>
+          <p><strong>${escapeHtml(e.phoneWhatsappLabel)}</strong> ${safePhone}</p>
+          <p><strong>${escapeHtml(e.preferredContactLabel)}</strong> ${preferredChannelLabel}</p>
           ${
             enquiry.bookingForSomeoneElse
               ? `<div style="background: #FFF; padding: 10px; border-left: 3px solid #BCA77B; margin: 10px 0;">
-                  <strong>${e.bookingForOtherTitle}</strong><br/>
-                  ${e.travellerLabel} ${enquiry.travellerName || dict.common.notApplicable}<br/>
-                  ${e.contactLabel} ${enquiry.travellerPhone || dict.common.notApplicable}
+                  <strong>${escapeHtml(e.bookingForOtherTitle)}</strong><br/>
+                  ${escapeHtml(e.travellerLabel)} ${safeTravellerName}<br/>
+                  ${escapeHtml(e.contactLabel)} ${safeTravellerPhone}
                 </div>`
               : ""
           }
-          <h3 style="color: #0B3D2E;">${e.journeySummaryHeading}</h3>
-          <p><strong>${e.serviceLabel}</strong> ${serviceLabel}</p>
-          <p><strong>${e.pickupLocationLabel}</strong> ${enquiry.pickupLocation}</p>
-          <p><strong>${e.pickupDateTimeLabel}</strong> ${enquiry.pickupDate} ${e.atWord} ${enquiry.pickupTime}${e.kigaliLocalTimeSuffix}</p>
-          ${enquiry.returnDate ? `<p><strong>${e.returnDateTimeLabel}</strong> ${enquiry.returnDate} ${e.atWord} ${enquiry.returnTime || dict.common.notApplicable}</p>` : ""}
-          <p><strong>${e.passengerCountLabel}</strong> ${enquiry.passengerCount}</p>
+          <h3 style="color: #0B3D2E;">${escapeHtml(e.journeySummaryHeading)}</h3>
+          <p><strong>${escapeHtml(e.serviceLabel)}</strong> ${serviceLabel}</p>
+          <p><strong>${escapeHtml(e.pickupLocationLabel)}</strong> ${safePickupLocation}</p>
+          <p><strong>${escapeHtml(e.pickupDateTimeLabel)}</strong> ${safePickupDate} ${escapeHtml(e.atWord)} ${safePickupTime}${escapeHtml(e.kigaliLocalTimeSuffix)}</p>
+          ${enquiry.returnDate ? `<p><strong>${escapeHtml(e.returnDateTimeLabel)}</strong> ${safeReturnDate} ${escapeHtml(e.atWord)} ${safeReturnTime}</p>` : ""}
+          <p><strong>${escapeHtml(e.passengerCountLabel)}</strong> ${enquiry.passengerCount}</p>
           ${
             enquiry.customerNotes
-              ? `<p><strong>${e.customerNotesLabel}</strong><br/><span style="white-space: pre-wrap;">${enquiry.customerNotes}</span></p>`
+              ? `<p><strong>${escapeHtml(e.customerNotesLabel)}</strong><br/><span style="white-space: pre-wrap;">${safeNotes}</span></p>`
               : ""
           }
         </div>
         <p style="font-size: 12px; color: #777; margin-top: 15px;">
-          ${e.staffFooterNote}
+          ${escapeHtml(e.staffFooterNote)}
         </p>
       </div>
     `;
@@ -101,7 +137,7 @@ export async function sendEnquiryNotifications(
       html: staffHtml,
     });
 
-    repository.addNotificationLog({
+    await repository.addNotificationLog({
       enquiryId: enquiry.id,
       recipientType: "staff",
       recipientEmail: staffEmail,
@@ -109,14 +145,14 @@ export async function sendEnquiryNotifications(
       attemptCount: 1,
       lastAttemptAt: new Date().toISOString(),
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[Email Service] Failed to send staff notification:", err);
-    repository.addNotificationLog({
+    await repository.addNotificationLog({
       enquiryId: enquiry.id,
       recipientType: "staff",
       recipientEmail: staffEmail,
       status: "failed",
-      errorMessage: err.message || "Failed to send email via SMTP",
+      errorMessage: getErrorMessage(err, "Failed to send email via SMTP"),
       attemptCount: 1,
       lastAttemptAt: new Date().toISOString(),
     });
@@ -128,26 +164,26 @@ export async function sendEnquiryNotifications(
     const custHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #171D19; line-height: 1.6;">
         <div style="background-color: #0B3D2E; padding: 24px; color: #F7F6F2; text-align: center;">
-          <h1 style="margin: 0; font-size: 22px; font-weight: 600;">${dict.common.brandName}</h1>
-          <p style="margin: 4px 0 0; color: #BCA77B; font-size: 13px; letter-spacing: 1px;">${e.custSubheader}</p>
+          <h1 style="margin: 0; font-size: 22px; font-weight: 600;">${escapeHtml(dict.common.brandName)}</h1>
+          <p style="margin: 4px 0 0; color: #BCA77B; font-size: 13px; letter-spacing: 1px;">${escapeHtml(e.custSubheader)}</p>
         </div>
         <div style="padding: 24px; background-color: #F7F6F2; border: 1px solid #E8DECC;">
-          <h2 style="margin-top: 0; color: #0B3D2E; font-size: 18px;">${e.custHeadline}</h2>
-          <p>${e.custDear}${enquiry.customerName},</p>
-          <p>${e.custReceivedPrefix}<strong>${enquiry.referenceCode}</strong>.</p>
+          <h2 style="margin-top: 0; color: #0B3D2E; font-size: 18px;">${escapeHtml(e.custHeadline)}</h2>
+          <p>${escapeHtml(e.custDear)}${safeName},</p>
+          <p>${escapeHtml(e.custReceivedPrefix)}<strong>${safeRef}</strong>.</p>
           <p style="background: #EFECE6; padding: 12px; border-left: 3px solid #0B3D2E;">
-            <strong>${e.custImportantPrefix}</strong>${e.custImportantBody1}<strong>${preferredChannelLabel}</strong>${e.custImportantBody2}
+            <strong>${escapeHtml(e.custImportantPrefix)}</strong>${escapeHtml(e.custImportantBody1)}<strong>${preferredChannelLabel}</strong>${escapeHtml(e.custImportantBody2)}
           </p>
-          <h3 style="color: #0B3D2E; font-size: 15px; margin-top: 20px;">${e.custSummaryHeading}</h3>
+          <h3 style="color: #0B3D2E; font-size: 15px; margin-top: 20px;">${escapeHtml(e.custSummaryHeading)}</h3>
           <ul style="padding-left: 20px; font-size: 14px;">
-            <li><strong>${e.serviceLabel}</strong> ${serviceLabel}</li>
-            <li><strong>${e.custPickupLabel}</strong> ${enquiry.pickupLocation}${e.custOnWord}${enquiry.pickupDate} (${enquiry.pickupTime}${e.kigaliLocalTimeSuffix})</li>
-            <li><strong>${e.custPassengersLabel}</strong> ${enquiry.passengerCount}</li>
+            <li><strong>${escapeHtml(e.serviceLabel)}</strong> ${serviceLabel}</li>
+            <li><strong>${escapeHtml(e.custPickupLabel)}</strong> ${safePickupLocation}${escapeHtml(e.custOnWord)}${safePickupDate} (${safePickupTime}${escapeHtml(e.kigaliLocalTimeSuffix)})</li>
+            <li><strong>${escapeHtml(e.custPassengersLabel)}</strong> ${enquiry.passengerCount}</li>
           </ul>
-          <p style="font-size: 14px;">${e.custQuestions}</p>
+          <p style="font-size: 14px;">${escapeHtml(e.custQuestions)}</p>
           <p style="font-size: 14px; margin-bottom: 0;">
-            ${e.custPhoneLabel} <strong>+250 784 129 579</strong> / <strong>+250 781 782 882</strong><br/>
-            ${e.custLocationLabel}
+            ${escapeHtml(e.custPhoneLabel)} <strong>+250 784 129 579</strong> / <strong>+250 781 782 882</strong><br/>
+            ${escapeHtml(e.custLocationLabel)}
           </p>
         </div>
       </div>
@@ -160,7 +196,7 @@ export async function sendEnquiryNotifications(
       html: custHtml,
     });
 
-    repository.addNotificationLog({
+    await repository.addNotificationLog({
       enquiryId: enquiry.id,
       recipientType: "customer",
       recipientEmail: enquiry.customerEmail,
@@ -168,18 +204,24 @@ export async function sendEnquiryNotifications(
       attemptCount: 1,
       lastAttemptAt: new Date().toISOString(),
     });
-  } catch (err: any) {
-    console.error("[Email Service] Failed to send customer acknowledgment:", err);
-    repository.addNotificationLog({
+  } catch (err: unknown) {
+    console.error(
+      "[Email Service] Failed to send customer acknowledgment:",
+      err
+    );
+    await repository.addNotificationLog({
       enquiryId: enquiry.id,
       recipientType: "customer",
       recipientEmail: enquiry.customerEmail,
       status: "failed",
-      errorMessage: err.message || "Failed to send acknowledgment email",
+      errorMessage: getErrorMessage(
+        err,
+        "Failed to send acknowledgment email"
+      ),
       attemptCount: 1,
       lastAttemptAt: new Date().toISOString(),
     });
   }
 
-  return { success: true };
+  return { success: true as const };
 }

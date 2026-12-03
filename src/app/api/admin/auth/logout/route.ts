@@ -6,8 +6,13 @@ export async function POST(req: NextRequest) {
 
   const accept = req.headers.get("accept") || "";
   if (accept.includes("text/html")) {
-    return NextResponse.redirect(new URL("/admin/login", req.url), 303);
+    const res = NextResponse.redirect(new URL("/admin/login", req.url), 303);
+    res.headers.set("Cache-Control", "no-store");
+    return res;
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json(
+    { success: true },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

@@ -12,9 +12,11 @@ export default async function AdminDashboardPage() {
     redirect("/admin/login");
   }
 
-  const enquiries = repository.getEnquiries();
-  const vehicles = repository.getVehicles();
-  const services = repository.getServices(false);
+  const [enquiries, vehicles, services] = await Promise.all([
+    repository.getEnquiries(),
+    repository.getVehicles(),
+    repository.getServices(false),
+  ]);
 
   return (
     <div className="space-y-6">

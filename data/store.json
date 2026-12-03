@@ -689,7 +689,7 @@
       "bookingForSomeoneElse": false,
       "privacyAccepted": true,
       "createdAt": "2026-11-05T19:01:26.023Z",
-      "updatedAt": "2026-11-10T14:17:05.415Z",
+      "updatedAt": "2026-11-30T19:40:36.028Z",
       "assignedVehicleId": "veh-kia-k5",
       "assignedVehicleName": "Kia K5 Executive Sedan"
     },
@@ -1124,6 +1124,15 @@
       "changedByEmail": "admin@travelrwanda.rw",
       "note": "Verified airport arrival schedule with client on WhatsApp.",
       "createdAt": "2026-11-10T14:17:05.415Z"
+    },
+    {
+      "id": "hist-1796067636028-h6nwet",
+      "enquiryId": "test-enq-001",
+      "previousStatus": "Contacted",
+      "newStatus": "Contacted",
+      "changedByEmail": "admin@travelrwanda.rw",
+      "note": "Verified airport arrival schedule with client on WhatsApp.",
+      "createdAt": "2026-11-30T19:40:36.028Z"
     }
   ],
   "notes": [
@@ -1315,6 +1324,13 @@
       "authorEmail": "admin@travelrwanda.rw",
       "body": "Client arriving on delayed RwandAir flight.",
       "createdAt": "2026-11-10T14:17:05.440Z"
+    },
+    {
+      "id": "note-1796067636033-kn13rv",
+      "enquiryId": "test-enq-001",
+      "authorEmail": "admin@travelrwanda.rw",
+      "body": "Client arriving on delayed RwandAir flight.",
+      "createdAt": "2026-11-30T19:40:36.033Z"
     }
   ],
   "notifications": [
@@ -1577,6 +1593,16 @@
       "errorMessage": "SMTP_USER or SMTP_APP_PASSWORD is not set in environment variables.",
       "attemptCount": 1,
       "lastAttemptAt": "2026-11-10T14:17:05.560Z"
+    },
+    {
+      "id": "notif-1796067636037-dh3yfw",
+      "enquiryId": "test-enq-001",
+      "recipientType": "staff",
+      "recipientEmail": "info@travelrwanda.rw",
+      "status": "unconfigured",
+      "errorMessage": "SMTP_USER or SMTP_APP_PASSWORD is not set in environment variables.",
+      "attemptCount": 1,
+      "lastAttemptAt": "2026-11-30T19:40:36.036Z"
     }
   ],
   "invoices": [
@@ -1739,5 +1765,6 @@
       "createdAt": "2026-11-08T10:00:00.000Z",
       "updatedAt": "2026-11-08T10:00:00.000Z"
     }
-  ]
+  ],
+  "admins": []
 }

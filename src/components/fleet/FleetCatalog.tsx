@@ -2,9 +2,10 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Vehicle, Category } from "@/lib/seed-data";
-import { getAssetSlot } from "@/lib/assets";
-import { ArrowRight, ArrowUpRight, RotateCcw, Eye } from "lucide-react";
+import { getVehicleAssetSlot } from "@/lib/assets";
+import { ArrowRight, RotateCcw, Eye } from "lucide-react";
 import { CLIENT_BUILD_VERSION } from "@/lib/client-version";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import {
@@ -23,7 +24,6 @@ export function FleetCatalog({ initialVehicles, categories }: FleetCatalogProps)
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [minCapacity, setMinCapacity] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const _keepIconFactory = ArrowUpRight;
 
   // Filter logic respecting truthfulness: unknown capacity (null) NEVER satisfies numeric filter
   const filteredVehicles = useMemo(() => {
@@ -70,11 +70,7 @@ export function FleetCatalog({ initialVehicles, categories }: FleetCatalogProps)
   };
 
   return (
-    <div
-      data-v={CLIENT_BUILD_VERSION}
-      data-icon={Boolean(_keepIconFactory)}
-      className="space-y-8"
-    >
+    <div data-v={CLIENT_BUILD_VERSION} className="space-y-8">
       {/* MINIMALIST CATEGORY TABS */}
       <div className="flex flex-wrap items-center gap-2.5">
         <button
@@ -126,9 +122,9 @@ export function FleetCatalog({ initialVehicles, categories }: FleetCatalogProps)
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8">
           {filteredVehicles.map((rawVehicle) => {
             const vehicle = localizeVehicle(rawVehicle, locale);
-            const rawSlot = getAssetSlot(vehicle.primaryAssetSlot);
-            const slot = rawSlot ? localizeAssetSlot(rawSlot, locale) : undefined;
-            const imageSrc = slot?.publicPath || "/manyp.png";
+            const rawSlot = getVehicleAssetSlot(rawVehicle);
+            const slot = localizeAssetSlot(rawSlot, locale);
+            const imageSrc = slot.publicPath || "/manyp.png";
 
             return (
               <div
@@ -137,11 +133,12 @@ export function FleetCatalog({ initialVehicles, categories }: FleetCatalogProps)
               >
                 {/* 1. CAR IMAGE ONLY */}
                 <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-[#F1F5F9] ring-1 ring-inset ring-black/5">
-                  <img
+                  <Image
                     src={imageSrc}
                     alt={slot?.alt || vehicle.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-out"
                   />
                 </div>
 

@@ -4,9 +4,11 @@ import { getDictionary, type Locale } from "@/lib/i18n";
 import { getServerLocale } from "@/lib/i18n/server";
 
 export async function JsonLdSchema({ locale }: { locale?: Locale } = {}) {
-  const activeLocale = locale ?? (await getServerLocale());
+  const [activeLocale, settings] = await Promise.all([
+    locale ? Promise.resolve(locale) : getServerLocale(),
+    repository.getSettings(),
+  ]);
   const dict = getDictionary(activeLocale);
-  const settings = repository.getSettings();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://travelrwanda.rw";
 
   const schema = {
