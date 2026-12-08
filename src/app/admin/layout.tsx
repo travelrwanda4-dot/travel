@@ -1,6 +1,6 @@
 import React from "react";
 import { getAdminSession } from "@/lib/auth";
-import { getActiveDataBackend, repository } from "@/lib/repository";
+import { repository } from "@/lib/repository";
 import { AdminLayoutShell } from "@/components/admin/AdminLayoutShell";
 import { AdminSidebar, type AdminSidebarCounts } from "@/components/admin/AdminSidebar";
 
@@ -39,8 +39,6 @@ export default async function AdminLayout({
     }
   }
 
-  const activeBackend = getActiveDataBackend();
-
   return (
     <AdminLayoutShell
       sidebar={
@@ -48,7 +46,6 @@ export default async function AdminLayout({
           <AdminSidebar
             userEmail={session.email}
             counts={counts}
-            activeBackend={activeBackend}
           />
         ) : null
       }
