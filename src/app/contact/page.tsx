@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   MapPin,
   Phone,
+  Mail,
   MessageSquare,
   Clock,
   ArrowRight,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { repository } from "@/lib/repository";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getServerDictionary();
@@ -21,9 +23,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  const { dict } = await getServerDictionary();
+  const [{ dict }, settings] = await Promise.all([
+    getServerDictionary(),
+    repository.getSettings(),
+  ]);
   const c = dict.contact;
-  const whatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(c.whatsappGreeting)}`;
+  const phonePrimary = settings.phonePrimary?.trim() || "+250 784 129 579";
+  const phoneSecondary = settings.phoneSecondary?.trim() || "+250 781 782 882";
+  const whatsappDigits =
+    (settings.whatsappNumber || "250784129579").replace(/[^\d]/g, "") ||
+    "250784129579";
+  const contactEmail = settings.contactEmail?.trim() || "";
+  const locationDisplay = settings.locationDisplay?.trim() || c.operationsHubAddress;
+  const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(c.whatsappGreeting)}`;
 
   return (
     <div className="bg-[#F8FAFC] min-h-[calc(100vh-80px)] py-12 sm:py-20">
@@ -66,20 +78,41 @@ export default async function ContactPage() {
                   </span>
                   <div className="space-y-1">
                     <a
-                      href="tel:+250784129579"
+                      href={`tel:${phonePrimary.replace(/\s+/g, "")}`}
                       className="text-base font-extrabold text-[#0F284E] hover:text-[#1A3E72] block transition-colors"
                     >
-                      +250 784 129 579
+                      {phonePrimary}
                     </a>
-                    <a
-                      href="tel:+250781782882"
-                      className="text-sm font-semibold text-slate-500 hover:text-[#0F284E] block transition-colors"
-                    >
-                      +250 781 782 882
-                    </a>
+                    {phoneSecondary && (
+                      <a
+                        href={`tel:${phoneSecondary.replace(/\s+/g, "")}`}
+                        className="text-sm font-semibold text-slate-500 hover:text-[#0F284E] block transition-colors"
+                      >
+                        {phoneSecondary}
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>
+
+              {contactEmail && (
+                <div className="flex items-start gap-4 pt-5 border-t border-slate-100">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F8FAFC] border border-slate-200 text-[#0F284E] shrink-0 mt-0.5">
+                    <Mail className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      Email
+                    </span>
+                    <a
+                      href={`mailto:${contactEmail}`}
+                      className="text-base font-extrabold text-[#0F284E] hover:text-[#1A3E72] block break-all transition-colors"
+                    >
+                      {contactEmail}
+                    </a>
+                  </div>
+                </div>
+              )}
 
               {/* WhatsApp */}
               <div className="flex items-start gap-4 pt-5 border-t border-slate-100">
@@ -96,7 +129,7 @@ export default async function ContactPage() {
                     rel="noopener noreferrer"
                     className="text-base font-extrabold text-[#0F284E] hover:text-[#059669] inline-flex items-center gap-2 transition-colors"
                   >
-                    <span>+250 784 129 579</span>
+                    <span>{phonePrimary}</span>
                     <ArrowRight className="h-4 w-4 text-[#10B981]" />
                   </a>
                 </div>
@@ -112,7 +145,7 @@ export default async function ContactPage() {
                     {c.operationsHubLabel}
                   </span>
                   <p className="text-base font-extrabold text-[#0F284E]">
-                    {c.operationsHubAddress}
+                    {locationDisplay}
                   </p>
                   <p className="text-xs text-slate-500">
                     {c.operationsHubSub}

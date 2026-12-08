@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeVehicleImage } from "@/components/ui/SafeVehicleImage";
 import { Vehicle, Category } from "@/lib/seed-data";
 import { getVehicleAssetSlot } from "@/lib/assets";
 import { ArrowRight, RotateCcw, Eye } from "lucide-react";
@@ -133,10 +133,9 @@ export function FleetCatalog({ initialVehicles, categories }: FleetCatalogProps)
               >
                 {/* 1. CAR IMAGE ONLY */}
                 <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-[#F1F5F9] ring-1 ring-inset ring-black/5">
-                  <Image
+                  <SafeVehicleImage
                     src={imageSrc}
                     alt={slot?.alt || vehicle.name}
-                    fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-out"
                   />

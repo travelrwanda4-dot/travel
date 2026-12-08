@@ -25,6 +25,7 @@ import {
   type VehicleQueryOptions,
   buildInvoiceFromEnquiry,
   generateRecordId,
+  sortVehiclesForDisplay,
 } from "../repository-types";
 
 let bootstrapPromise: Promise<void> | null = null;
@@ -227,7 +228,7 @@ export const firestoreRepository: DataRepository = {
       );
     }
 
-    return result;
+    return sortVehiclesForDisplay(result);
   },
 
   async getVehicleBySlug(slug: string): Promise<Vehicle | null> {

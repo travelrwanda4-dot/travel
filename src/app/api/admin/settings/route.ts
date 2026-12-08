@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { repository } from "@/lib/repository";
 import type { SiteSettings } from "@/lib/seed-data";
@@ -48,6 +49,10 @@ export async function POST(req: NextRequest) {
     allowedUpdates.demoModeActive = body.demoModeActive;
 
   const updated = await repository.updateSettings(allowedUpdates);
+  revalidatePath("/", "layout");
+  revalidatePath("/contact");
+  revalidatePath("/privacy");
+  revalidatePath("/terms");
 
   return NextResponse.json({ success: true, settings: updated });
 }

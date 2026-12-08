@@ -27,7 +27,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getServerDictionary(),
     repository.getVehicleBySlug(slug),
   ]);
-  if (!rawVehicle) return { title: dict.metadata.vehicleNotFoundTitle };
+  if (!rawVehicle || !rawVehicle.isPublished || rawVehicle.isArchived) {
+    return { title: dict.metadata.vehicleNotFoundTitle };
+  }
 
   const vehicle = localizeVehicle(rawVehicle, locale);
   return {
@@ -44,7 +46,7 @@ export default async function VehicleDetailPage({ params }: Props) {
     repository.getCategories(),
   ]);
 
-  if (!rawVehicle) {
+  if (!rawVehicle || !rawVehicle.isPublished || rawVehicle.isArchived) {
     notFound();
   }
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { deleteImageFromCloudinary } from "@/lib/cloudinary";
 import { repository } from "@/lib/repository";
@@ -63,6 +64,13 @@ export async function PATCH(
 
   const saved = await repository.saveVehicle(updatedVehicle);
 
+  revalidatePath("/");
+  revalidatePath("/fleet");
+  revalidatePath("/vehicles");
+  revalidatePath("/plan-your-journey");
+  revalidatePath("/services");
+  revalidatePath(`/fleet/${saved.slug}`);
+
   // Clean up replaced Cloudinary asset only when cloudinaryPublicId was explicitly changed
   if (
     previousPublicId &&
@@ -94,6 +102,13 @@ export async function DELETE(
   if (!deleted) {
     return NextResponse.json({ error: "Vehicle not found" }, { status: 404 });
   }
+
+  revalidatePath("/");
+  revalidatePath("/fleet");
+  revalidatePath("/vehicles");
+  revalidatePath("/plan-your-journey");
+  revalidatePath("/services");
+  revalidatePath(`/fleet/${existing.slug}`);
 
   if (existing.cloudinaryPublicId) {
     await deleteImageFromCloudinary(existing.cloudinaryPublicId);

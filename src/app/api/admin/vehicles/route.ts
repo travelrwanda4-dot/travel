@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { repository } from "@/lib/repository";
 import type { Vehicle } from "@/lib/seed-data";
@@ -92,5 +93,11 @@ export async function POST(req: NextRequest) {
   };
 
   const saved = await repository.saveVehicle(newVehicle);
+  revalidatePath("/");
+  revalidatePath("/fleet");
+  revalidatePath("/vehicles");
+  revalidatePath("/plan-your-journey");
+  revalidatePath("/services");
+  revalidatePath(`/fleet/${saved.slug}`);
   return NextResponse.json({ success: true, vehicle: saved }, { status: 201 });
 }

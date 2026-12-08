@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
+import { SafeVehicleImage } from "./SafeVehicleImage";
 import type { AssetSlot } from "@/lib/assets";
 import { Image as ImageIcon, Sparkles } from "lucide-react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
@@ -42,12 +42,11 @@ export function PlaceholderImageClient({
         role="img"
         aria-label={localizedSlot.alt}
       >
-        <Image
+        <SafeVehicleImage
           src={localizedSlot.publicPath}
           alt={localizedSlot.alt}
-          fill
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          onError={() => setHasError(true)}
+          onImageError={() => setHasError(true)}
           className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
         />
       </div>

@@ -30,8 +30,11 @@ export async function sendEnquiryNotifications(
   const port = parseInt(process.env.SMTP_PORT || "465", 10);
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_APP_PASSWORD;
+  const settings = await repository.getSettings().catch(() => null);
   const staffEmail =
-    process.env.STAFF_NOTIFICATION_EMAIL || "info@travelrwanda.rw";
+    settings?.contactEmail?.trim() ||
+    process.env.STAFF_NOTIFICATION_EMAIL?.trim() ||
+    "info@travelrwanda.rw";
 
   const dict = getDictionary(locale);
   const e = dict.emails;

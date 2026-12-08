@@ -4,6 +4,10 @@ import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ASSET_SLOTS, getVehicleAssetSlot } from "@/lib/assets";
 import {
+  formatBytesCompact,
+  optimizeVehicleImageFile,
+} from "@/lib/client-image-optimizer";
+import {
   localizeCategory,
   localizeService,
   localizeVehicle,
@@ -216,16 +220,45 @@ export function AdminFleetClient({
 
   const uploadImageFile = async (file: File) => {
     setFormError(null);
+
+    if (file.size > 25 * 1024 * 1024) {
+      setFormError(
+        fr
+          ? "L’image est trop volumineuse (max 25 Mo)."
+          : "Image file is too large. Maximum raw size is 25 MB."
+      );
+      return;
+    }
+
     setIsUploadingImage(true);
 
     try {
+      const optimized = await optimizeVehicleImageFile(file);
+
+      if (optimized.finalBytes > 10 * 1024 * 1024) {
+        throw new Error(
+          fr
+            ? "Même après compression, l’image dépasse 10 Mo."
+            : "Image still exceeds 10 MB after compression. Please choose a smaller photo."
+        );
+      }
+
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", optimized.file);
 
       const res = await fetch("/api/admin/upload", {
         method: "POST",
         body,
       });
+
+      if (res.status === 413) {
+        throw new Error(
+          fr
+            ? "Fichier trop lourd pour l’hébergeur (max ~4,5 Mo). Veuillez compresser la photo et réessayer."
+            : "Photo exceeds the server upload limit (~4.5 MB). Please choose a smaller image and try again."
+        );
+      }
+
       const data = (await res.json().catch(() => ({}))) as {
         url?: string;
         publicId?: string;
@@ -247,7 +280,13 @@ export function AdminFleetClient({
         cloudinaryPublicId: data.publicId || "",
       }));
       showToast(
-        fr ? "Photo téléversée avec succès." : "Photo uploaded successfully."
+        optimized.wasCompressed
+          ? fr
+            ? `Photo optimisée (${formatBytesCompact(optimized.originalBytes)} → ${formatBytesCompact(optimized.finalBytes)}) et téléversée.`
+            : `Photo optimized (${formatBytesCompact(optimized.originalBytes)} → ${formatBytesCompact(optimized.finalBytes)}) and uploaded.`
+          : fr
+            ? "Photo téléversée avec succès."
+            : "Photo uploaded successfully."
       );
     } catch (err: unknown) {
       setFormError(
@@ -962,7 +1001,9 @@ export function AdminFleetClient({
                 {fr ? "Photo du véhicule *" : "Vehicle Photo *"}
               </label>
               <span className="text-[10px] text-slate-400">
-                JPG, PNG, WebP, AVIF (max 10 MB)
+                {fr
+                  ? "JPG, PNG, WebP, AVIF (optimisation auto)"
+                  : "JPG, PNG, WebP, AVIF (auto-compressed)"}
               </span>
             </div>
 
@@ -1015,6 +1056,7 @@ export function AdminFleetClient({
                     setForm((prev) => ({
                       ...prev,
                       imageUrl: e.target.value,
+                      cloudinaryPublicId: "",
                     }))
                   }
                   placeholder="https://res.cloudinary.com/... or /images/fleet/..."

@@ -1,13 +1,22 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Phone, MapPin, MessageSquare, ArrowRight } from "lucide-react";
+import { Phone, MapPin, Mail, MessageSquare, ArrowRight } from "lucide-react";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { repository } from "@/lib/repository";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export async function Footer() {
-  const { dict } = await getServerDictionary();
-  const whatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(dict.footer.whatsappGreeting)}`;
+  const [{ dict }, settings] = await Promise.all([
+    getServerDictionary(),
+    repository.getSettings(),
+  ]);
+  const phonePrimary = settings.phonePrimary?.trim() || dict.common.phonePrimary;
+  const phoneSecondary = settings.phoneSecondary?.trim() || dict.common.phoneSecondary;
+  const whatsappDigits = (settings.whatsappNumber || "250784129579").replace(/[^\d]/g, "") || "250784129579";
+  const locationDisplay = settings.locationDisplay?.trim() || dict.common.locationGahanga;
+  const contactEmail = settings.contactEmail?.trim() || "";
+  const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(dict.footer.whatsappGreeting)}`;
 
   return (
     <footer
@@ -153,7 +162,7 @@ export async function Footer() {
                   className="h-4 w-4 shrink-0"
                 />
                 <span style={{ color: "#FFFFFF" }}>
-                  {dict.common.locationGahanga}
+                  {locationDisplay}
                 </span>
               </div>
 
@@ -167,7 +176,7 @@ export async function Footer() {
                 className="font-semibold"
               >
                 <a
-                  href="tel:+250784129579"
+                  href={`tel:${phonePrimary.replace(/\s+/g, "")}`}
                   style={{
                     color: "#FFFFFF",
                     display: "flex",
@@ -177,21 +186,38 @@ export async function Footer() {
                   className="text-white hover:opacity-80 transition-opacity"
                 >
                   <Phone style={{ color: "#FACC15" }} className="h-4 w-4 shrink-0" />
-                  <span>{dict.common.phonePrimary}</span>
+                  <span>{phonePrimary}</span>
                 </a>
-                <a
-                  href="tel:+250781782882"
-                  style={{
-                    color: "#FFFFFF",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                  }}
-                  className="text-white hover:opacity-80 transition-opacity"
-                >
-                  <Phone style={{ color: "#FACC15" }} className="h-4 w-4 shrink-0" />
-                  <span>{dict.common.phoneSecondary}</span>
-                </a>
+                {phoneSecondary && (
+                  <a
+                    href={`tel:${phoneSecondary.replace(/\s+/g, "")}`}
+                    style={{
+                      color: "#FFFFFF",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                    }}
+                    className="text-white hover:opacity-80 transition-opacity"
+                  >
+                    <Phone style={{ color: "#FACC15" }} className="h-4 w-4 shrink-0" />
+                    <span>{phoneSecondary}</span>
+                  </a>
+                )}
+                {contactEmail && (
+                  <a
+                    href={`mailto:${contactEmail}`}
+                    style={{
+                      color: "#FFFFFF",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                    }}
+                    className="text-white hover:opacity-80 transition-opacity"
+                  >
+                    <Mail style={{ color: "#FACC15" }} className="h-4 w-4 shrink-0" />
+                    <span className="break-all">{contactEmail}</span>
+                  </a>
+                )}
               </div>
 
               <div style={{ paddingTop: "6px" }}>

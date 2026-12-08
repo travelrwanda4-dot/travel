@@ -3,6 +3,7 @@
 import React, { useState, useRef, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { SafeVehicleImage } from "@/components/ui/SafeVehicleImage";
 import { useSearchParams } from "next/navigation";
 import { Vehicle, ServiceItem } from "@/lib/seed-data";
 import { getVehicleAssetSlot } from "@/lib/assets";
@@ -532,12 +533,12 @@ export function BookingWizard({ vehicles, services }: Props) {
           <div className="flex items-center gap-4 rounded-2xl border border-[#0F284E]/15 bg-gradient-to-r from-[#091A34] via-[#0F284E] to-[#063726] p-3.5 text-left text-white shadow-sm">
             <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-[#FACC15]/45 bg-[#F1F5F9]">
               {showVehiclePhoto && vehicleSlot ? (
-                <Image
+                <SafeVehicleImage
                   src={vehicleSlot.publicPath}
                   alt={vehicleSlot.alt || selectedVehicle?.name || w.summaryLabels.vehicle}
-                  fill
                   sizes="96px"
                   className="object-cover object-center"
+                  onImageError={() => setBrokenVehicleImgPath(vehicleSlot.publicPath)}
                 />
               ) : (
                 <Image
@@ -650,13 +651,12 @@ export function BookingWizard({ vehicles, services }: Props) {
       <div className="lg:hidden mb-6 rounded-2xl border border-[#0F284E]/15 bg-gradient-to-r from-[#091A34] via-[#0F284E] to-[#063726] p-3.5 text-white shadow-md flex items-center gap-3.5">
         <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-[#F1F5F9] border border-[#FACC15]/45">
           {showVehiclePhoto && vehicleSlot ? (
-            <Image
+            <SafeVehicleImage
               src={vehicleSlot.publicPath}
               alt={vehicleSlot.alt || selectedVehicle?.name || w.selectedVehicle}
-              fill
               sizes="96px"
               className="object-cover object-center"
-              onError={() => setBrokenVehicleImgPath(vehicleSlot.publicPath)}
+              onImageError={() => setBrokenVehicleImgPath(vehicleSlot.publicPath)}
             />
           ) : (
             <Image
@@ -1354,13 +1354,12 @@ export function BookingWizard({ vehicles, services }: Props) {
                 }`}
               >
                 {showVehiclePhoto && vehicleSlot ? (
-                  <Image
+                  <SafeVehicleImage
                     src={vehicleSlot.publicPath}
                     alt={vehicleSlot.alt || selectedVehicle?.name || w.summaryLabels.vehicle}
-                    fill
                     sizes="(max-width: 1024px) 100vw, 440px"
                     className="object-cover object-center"
-                    onError={() =>
+                    onImageError={() =>
                       setBrokenVehicleImgPath(vehicleSlot.publicPath)
                     }
                   />

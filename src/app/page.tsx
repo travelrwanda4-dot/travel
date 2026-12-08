@@ -32,49 +32,25 @@ import { repository } from "@/lib/repository";
 import { ServiceCard } from "@/components/services/ServiceCard";
 import { getServerDictionary } from "@/lib/i18n/server";
 import { localizeVehicle } from "@/lib/i18n/catalog";
+import { getVehicleAssetSlot } from "@/lib/assets";
+import { SafeVehicleImage } from "@/components/ui/SafeVehicleImage";
 
-const TOP_FEATURED_SHOWCASE: {
-  vehicleId: string;
-  fallbackSlug: string;
-  fallbackName: string;
-  image: StaticImageData;
-}[] = [
-  {
-    vehicleId: "veh-prado-txl",
-    fallbackSlug: "toyota-land-cruiser-prado-txl",
-    fallbackName: "Toyota Land Cruiser Prado TXL",
-    image: landcruiserImg,
-  },
-  {
-    vehicleId: "veh-yangwang-u8",
-    fallbackSlug: "yangwang-u8-luxury-4x4",
-    fallbackName: "Yangwang U8 Luxury 4x4",
-    image: evImg,
-  },
-  {
-    vehicleId: "veh-byd-seal-u",
-    fallbackSlug: "byd-seal-u-executive-suv",
-    fallbackName: "BYD Seal U Executive SUV",
-    image: suvImg,
-  },
-  {
-    vehicleId: "veh-hyundai-tucson-horizon",
-    fallbackSlug: "hyundai-tucson-next-gen",
-    fallbackName: "Hyundai Tucson Next-Gen",
-    image: teaImg,
-  },
-  {
-    vehicleId: "veh-passenger-van-hiace",
-    fallbackSlug: "passenger-van-hiace-class",
-    fallbackName: "Toyota HiAce Passenger Van",
-    image: hiaceImg,
-  },
-  {
-    vehicleId: "veh-toyota-coaster",
-    fallbackSlug: "toyota-coaster-bus",
-    fallbackName: "Toyota Coaster Bus",
-    image: coasterImg,
-  },
+const STATIC_SHOWCASE_IMAGES: Record<string, StaticImageData> = {
+  "veh-prado-txl": landcruiserImg,
+  "veh-yangwang-u8": evImg,
+  "veh-byd-seal-u": suvImg,
+  "veh-hyundai-tucson-horizon": teaImg,
+  "veh-passenger-van-hiace": hiaceImg,
+  "veh-toyota-coaster": coasterImg,
+};
+
+const CURATED_FALLBACK_ORDER = [
+  "veh-prado-txl",
+  "veh-yangwang-u8",
+  "veh-byd-seal-u",
+  "veh-hyundai-tucson-horizon",
+  "veh-passenger-van-hiace",
+  "veh-toyota-coaster",
 ];
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -91,16 +67,43 @@ export default async function HomePage() {
     repository.getVehicles({ onlyPublished: true }),
     repository.getServices(true),
   ]);
-  const topFleetLeads = TOP_FEATURED_SHOWCASE.map((item) => {
-    const matched = allPublished.find(
-      (v) => v.id === item.vehicleId || v.slug === item.fallbackSlug
+  const featuredSelected = allPublished.filter((v) => v.isFeatured);
+  const selectedIds = new Set(featuredSelected.map((v) => v.id));
+
+  // Pad up to 6 cards from curated showcase vehicles, then any remaining published fleet
+  const paddedShowcase = [...featuredSelected];
+  for (const fallbackId of CURATED_FALLBACK_ORDER) {
+    if (paddedShowcase.length >= 6) break;
+    const match = allPublished.find(
+      (v) => v.id === fallbackId && !selectedIds.has(v.id)
     );
-    const localized = matched ? localizeVehicle(matched, locale) : null;
+    if (match) {
+      paddedShowcase.push(match);
+      selectedIds.add(match.id);
+    }
+  }
+  for (const vehicle of allPublished) {
+    if (paddedShowcase.length >= 6) break;
+    if (!selectedIds.has(vehicle.id)) {
+      paddedShowcase.push(vehicle);
+      selectedIds.add(vehicle.id);
+    }
+  }
+
+  const topFleetLeads = paddedShowcase.slice(0, 6).map((rawVehicle) => {
+    const localized = localizeVehicle(rawVehicle, locale);
+    const hasCustomPhoto = Boolean(rawVehicle.imageUrl?.trim());
+    const staticImage = !hasCustomPhoto
+      ? STATIC_SHOWCASE_IMAGES[rawVehicle.id] ?? null
+      : null;
+    const slot = getVehicleAssetSlot(rawVehicle);
     return {
-      id: localized?.id ?? item.vehicleId,
-      slug: localized?.slug ?? item.fallbackSlug,
-      name: localized?.name ?? item.fallbackName,
-      image: item.image,
+      id: localized.id,
+      slug: localized.slug,
+      name: localized.name,
+      staticImage,
+      imageSrc: slot.publicPath,
+      alt: slot.alt || localized.name,
     };
   });
   const homeServiceSlugs = ["car-rental", "airport-transfer", "corporate-transport"];
@@ -427,15 +430,25 @@ export default async function HomePage() {
               className="group relative flex flex-col justify-between rounded-[24px] border border-[#E2E8F0]/95 bg-white p-4 sm:p-5 shadow-[0_10px_28px_-14px_rgba(15,40,78,0.08)] hover:border-[#0F284E]/45 hover:shadow-[0_24px_48px_-16px_rgba(15,40,78,0.16)] hover:-translate-y-1 transition-all duration-300"
             >
               <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-[#F1F5F9] ring-1 ring-inset ring-black/5">
-                <Image
-                  src={vehicle.image}
-                  alt={vehicle.name}
-                  fill
-                  placeholder="blur"
-                  loading="lazy"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-out"
-                />
+                {vehicle.staticImage ? (
+                  <Image
+                    src={vehicle.staticImage}
+                    alt={vehicle.alt}
+                    fill
+                    placeholder="blur"
+                    loading="lazy"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                  />
+                ) : (
+                  <SafeVehicleImage
+                    src={vehicle.imageSrc}
+                    alt={vehicle.alt}
+                    loading="lazy"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                  />
+                )}
               </div>
 
               <div className="pt-4 pb-3.5 flex-1 flex items-center">

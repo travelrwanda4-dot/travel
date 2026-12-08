@@ -5,9 +5,13 @@ import { MobileNavDrawer } from "./MobileNavDrawer";
 import { DesktopNav } from "./DesktopNav";
 import { HeaderActions } from "./HeaderActions";
 import { getServerDictionary } from "@/lib/i18n/server";
+import { repository } from "@/lib/repository";
 
 export async function Header() {
-  const { dict } = await getServerDictionary();
+  const [{ dict }, settings] = await Promise.all([
+    getServerDictionary(),
+    repository.getSettings(),
+  ]);
 
   const navLinks = [
     { label: dict.nav.home, href: "/" },
@@ -55,7 +59,7 @@ export async function Header() {
         <DesktopNav links={navLinks} />
 
         {/* Right Language Switcher, Phone & CTA */}
-        <HeaderActions />
+        <HeaderActions phonePrimary={settings.phonePrimary} />
 
         {/* Mobile Hamburger & Drawer Client Island */}
         <MobileNavDrawer navLinks={navLinks} />

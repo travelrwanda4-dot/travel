@@ -6,21 +6,27 @@ import { Phone, ArrowRight } from "lucide-react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
-export function HeaderActions() {
+export function HeaderActions({
+  phonePrimary,
+}: {
+  phonePrimary?: string;
+}) {
   const { dict } = useI18n();
+  const displayPhone = phonePrimary?.trim() || dict.common.phonePrimary;
+  const telHref = `tel:${displayPhone.replace(/\s+/g, "")}`;
 
   return (
     <div className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 shrink-0">
       <LanguageSwitcher variant="header" />
 
       <a
-        href="tel:+250784129579"
+        href={telHref}
         className="hidden xl:flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#0F284E] hover:bg-slate-100 transition-colors whitespace-nowrap"
       >
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D1FAE5] text-[#059669]">
           <Phone className="h-3 w-3" />
         </span>
-        <span>{dict.common.phonePrimary}</span>
+        <span>{displayPhone}</span>
       </a>
 
       <Link

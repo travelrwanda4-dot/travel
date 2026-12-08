@@ -8,6 +8,7 @@ import {
   type InvoiceLineItem,
   type InvoiceRecord,
   type NotificationLogItem,
+  SEED_VEHICLES,
   type ServiceItem,
   type SiteSettings,
   type StatusHistoryItem,
@@ -119,6 +120,35 @@ export interface DataRepository {
   getAdminProfileByUid(uid: string): Promise<AdminProfile | null>;
   getAdminProfileByEmail(email: string): Promise<AdminProfile | null>;
   upsertAdminProfile(profile: AdminProfile): Promise<AdminProfile>;
+}
+
+const SEED_VEHICLE_ORDER = new Map(
+  SEED_VEHICLES.map((v, idx) => [v.id, idx])
+);
+
+/**
+ * Sorts vehicles consistently across Firestore and local JSON backends:
+ * newly added vehicles appear first (newest `createdAt` first), followed by
+ * curated seed vehicles in their original display order.
+ */
+export function sortVehiclesForDisplay(vehicles: Vehicle[]): Vehicle[] {
+  return [...vehicles].sort((a, b) => {
+    const aSeedIdx = SEED_VEHICLE_ORDER.get(a.id);
+    const bSeedIdx = SEED_VEHICLE_ORDER.get(b.id);
+    const aIsNew = aSeedIdx === undefined;
+    const bIsNew = bSeedIdx === undefined;
+
+    if (aIsNew && !bIsNew) return -1;
+    if (!aIsNew && bIsNew) return 1;
+
+    if (aIsNew && bIsNew) {
+      const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
+      const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+      return bTime - aTime;
+    }
+
+    return (aSeedIdx ?? 0) - (bSeedIdx ?? 0);
+  });
 }
 
 export function generateRecordId(prefix: string): string {

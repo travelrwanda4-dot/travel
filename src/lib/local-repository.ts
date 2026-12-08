@@ -24,6 +24,7 @@ import {
   type VehicleQueryOptions,
   buildInvoiceFromEnquiry,
   generateRecordId,
+  sortVehiclesForDisplay,
 } from "./repository-types";
 
 interface StoreData {
@@ -175,7 +176,7 @@ export const localRepository: DataRepository = {
       );
     }
 
-    return result;
+    return sortVehiclesForDisplay(result);
   },
 
   async getVehicleBySlug(slug: string): Promise<Vehicle | null> {

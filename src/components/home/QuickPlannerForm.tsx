@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeVehicleImage } from "@/components/ui/SafeVehicleImage";
 import {
   AlertCircle,
   ArrowLeft,
@@ -720,14 +720,13 @@ export function QuickPlannerForm({ vehicles = [] }: QuickPlannerFormProps) {
                     <div>
                       <div className="relative aspect-[3/2] w-full overflow-hidden rounded-xl bg-[#F1F5F9] ring-1 ring-inset ring-black/5">
                         {!imgFailed ? (
-                          <Image
+                          <SafeVehicleImage
                             src={slot.publicPath}
                             alt={slot.alt || vehicle.name}
-                            fill
                             loading="eager"
                             sizes="(max-width: 768px) 100vw, 360px"
                             className="object-cover object-center"
-                            onError={() =>
+                            onImageError={() =>
                               setBrokenImages((prev) => ({
                                 ...prev,
                                 [slot.publicPath]: true,
