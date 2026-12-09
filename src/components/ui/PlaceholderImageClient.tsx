@@ -46,8 +46,9 @@ export function PlaceholderImageClient({
           src={localizedSlot.publicPath}
           alt={localizedSlot.alt}
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          presentation={localizedSlot.imagePresentation}
           onImageError={() => setHasError(true)}
-          className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+          className={`object-cover ${localizedSlot.imagePosition || "object-center"} transition-transform duration-500 ease-out group-hover:scale-105`}
         />
       </div>
     );

@@ -32,7 +32,6 @@ import {
   Calendar,
   MessageSquare,
   CheckCircle2,
-  AlertTriangle,
   Search,
   Plus,
   Download,
@@ -53,6 +52,7 @@ import {
   Loader2,
   Inbox,
   RotateCcw,
+  ChevronDown,
 } from "lucide-react";
 
 interface Props {
@@ -305,6 +305,10 @@ export function AdminBookingsDashboard({
 
   // Per-row status updating indicator
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  // Expanded 1-line card IDs ("View more" toggle)
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const toggleCardExpanded = (id: string) =>
+    setExpandedCards((prev) => ({ ...prev, [id]: !prev[id] }));
 
   // New Booking Modal Form
   const [newBookingData, setNewBookingData] = useState(() =>
@@ -1339,12 +1343,12 @@ export function AdminBookingsDashboard({
         </span>
       </div>
 
-      {/* VIEW 1: CARDS */}
+      {/* VIEW 1: COMPACT 1-LINE BOOKING CARDS WITH "VIEW MORE" */}
       {viewMode === "cards" &&
         (filteredEnquiries.length === 0 ? (
           renderEmptyState()
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 sm:gap-5">
+          <div className="space-y-2">
             {filteredEnquiries.map((enq) => {
               const badge = getStatusBadge(enq.status);
               const cleanPhone = enq.customerPhone.replace(/[^0-9]/g, "");
@@ -1359,22 +1363,233 @@ export function AdminBookingsDashboard({
                 typeof enq.serviceSpecificData?.flightNumber === "string"
                   ? enq.serviceSpecificData.flightNumber
                   : "";
+              const isExpanded = Boolean(expandedCards[enq.id]);
 
               return (
                 <div
                   key={enq.id}
-                  className="group rounded-2xl border border-slate-200 bg-white shadow-2xs hover:shadow-md hover:border-[#0F284E]/30 transition-all flex flex-col justify-between overflow-hidden"
+                  className={`group rounded-xl border bg-white transition-all overflow-hidden ${
+                    isExpanded
+                      ? "border-[#0F284E]/35 shadow-sm"
+                      : "border-slate-200/90 hover:border-slate-300 hover:shadow-2xs"
+                  }`}
                 >
-                  <div>
-                    {/* Header */}
-                    <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <Link
-                          href={`/admin/enquiries/${enq.id}`}
-                          className="font-mono font-bold text-xs text-[#0F284E] hover:underline truncate"
+                  {/* Primary 1-Line Compact Row */}
+                  <div className="px-3.5 py-2.5 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+                    {/* Left: Service Icon + Customer + Ref */}
+                    <div className="flex items-center gap-3 min-w-0 xl:w-[31%] shrink-0">
+                      <div
+                        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-50 border border-slate-200/80"
+                        title={getServiceName(enq.serviceType)}
+                      >
+                        {getServiceIcon(enq.serviceType)}
+                        <span
+                          className={`absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full ring-2 ring-white ${badge.dot}`}
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Link
+                            href={`/admin/enquiries/${enq.id}`}
+                            className="font-bold text-[13px] text-slate-900 hover:text-[#0F284E] truncate"
+                          >
+                            {enq.customerName}
+                          </Link>
+                          <span className="hidden sm:inline-flex text-[10px] font-mono text-slate-400 shrink-0">
+                            {enq.referenceCode}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
+                          <span className="font-mono">{enq.customerPhone}</span>
+                          <span>&bull;</span>
+                          <span>
+                            {enq.passengerCount}{" "}
+                            {enq.passengerCount === 1
+                              ? db.card.paxSingular
+                              : db.card.paxPlural}
+                          </span>
+                          <span className="sm:hidden font-mono text-[10px] text-slate-400">
+                            &bull; {enq.referenceCode}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Middle: Date/Time + Route */}
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 min-w-0 flex-1 text-xs">
+                      <div className="inline-flex items-center gap-1.5 shrink-0">
+                        <span className="font-mono font-semibold text-[#0F284E] text-[12px]">
+                          {enq.pickupDate}
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {enq.pickupTime}
+                        </span>
+                        {getProximityBadge(enq.pickupDate)}
+                      </div>
+
+                      <div className="flex items-center gap-1 text-[11px] text-slate-600 min-w-0 truncate">
+                        <MapPin className="h-3 w-3 text-emerald-600 shrink-0" />
+                        <span className="truncate font-medium">
+                          {enq.pickupLocation}
+                        </span>
+                        {enq.dropoffLocation && (
+                          <>
+                            <span className="text-slate-400 shrink-0">&rarr;</span>
+                            <span className="truncate text-slate-500">
+                              {enq.dropoffLocation}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right: Vehicle + Status + View More + Manage */}
+                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between xl:justify-end gap-1.5 shrink-0">
+                      {displayAssignedVehicle ? (
+                        <button
+                          type="button"
+                          onClick={() => openAssignModal(enq)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 px-2 py-1 text-[11px] font-semibold text-emerald-800 transition-colors cursor-pointer max-w-[140px]"
+                          title={displayAssignedVehicle}
                         >
-                          {enq.referenceCode}
-                        </Link>
+                          <Car className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{displayAssignedVehicle}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openAssignModal(enq)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300/80 bg-amber-50 hover:bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-900 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>{db.card.assignFleet}</span>
+                        </button>
+                      )}
+
+                      <select
+                        aria-label={db.filters.statusLabel}
+                        disabled={updatingStatusId === enq.id}
+                        value={enq.status}
+                        onChange={(e) =>
+                          handleQuickStatusChange(
+                            enq.id,
+                            e.target.value as EnquiryRecord["status"]
+                          )
+                        }
+                        className={`rounded-lg border px-2 py-1 text-[11px] font-bold focus:outline-none cursor-pointer disabled:opacity-50 ${badge.bg}`}
+                      >
+                        <option value="New">{db.statuses.New}</option>
+                        <option value="Contacted">{db.statuses.Contacted}</option>
+                        <option value="Quoted">{db.statuses.Quoted}</option>
+                        <option value="Confirmed">{db.statuses.Confirmed}</option>
+                        <option value="Completed">{db.statuses.Completed}</option>
+                        <option value="Cancelled">{db.statuses.Cancelled}</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleCardExpanded(enq.id)}
+                        aria-expanded={isExpanded}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                          isExpanded
+                            ? "border-[#0F284E] bg-[#0F284E]/8 text-[#0F284E]"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                        }`}
+                      >
+                        <span>
+                          {isExpanded
+                            ? locale === "fr"
+                              ? "Moins"
+                              : "Less"
+                            : locale === "fr"
+                              ? "Voir plus"
+                              : "View more"}
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                            isExpanded ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      <Link
+                        href={`/admin/enquiries/${enq.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0F284E] hover:bg-[#1A3E72] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors whitespace-nowrap"
+                        title={db.card.manageBtn}
+                      >
+                        <span>{db.card.manageBtn}</span>
+                        <ArrowRight className="h-3 w-3 text-[#FACC15]" />
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Expandable "View more" Detail Drawer */}
+                  {isExpanded && (
+                    <div className="border-t border-slate-100 bg-slate-50/75 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-w-0">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            {locale === "fr" ? "Service & Vol" : "Service & Details"}
+                          </span>
+                          <span className="font-semibold text-slate-800 block">
+                            {getServiceName(enq.serviceType)}
+                          </span>
+                          {flightNum && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-sky-700 mt-0.5">
+                              <Plane className="h-3 w-3" />
+                              {flightNum}
+                            </span>
+                          )}
+                          {enq.customerEmail && (
+                            <span className="text-[11px] text-slate-500 block truncate">
+                              {enq.customerEmail}
+                            </span>
+                          )}
+                        </div>
+
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            {locale === "fr" ? "Itinéraire complet" : "Full Route"}
+                          </span>
+                          <span className="text-slate-700 font-medium block">
+                            {enq.pickupLocation}
+                            {enq.dropoffLocation
+                              ? ` → ${enq.dropoffLocation}`
+                              : ""}
+                          </span>
+                          {enq.returnDate && (
+                            <span className="text-[11px] text-slate-500 font-mono block">
+                              {db.card.returnPrefix}
+                              {enq.returnDate}
+                              {enq.returnTime ? ` ${enq.returnTime}` : ""}
+                            </span>
+                          )}
+                        </div>
+
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                            {locale === "fr"
+                              ? "Chauffeur & Tarif"
+                              : "Driver & Quote"}
+                          </span>
+                          <span className="text-slate-700 block">
+                            {enq.driverName
+                              ? `${enq.driverName}${enq.driverPhone ? ` (${enq.driverPhone})` : ""}`
+                              : locale === "fr"
+                                ? "Aucun chauffeur"
+                                : "No driver assigned"}
+                          </span>
+                          <span className="font-mono font-bold text-emerald-700 block">
+                            {enq.quotedPriceRwf
+                              ? `${enq.quotedPriceRwf.toLocaleString()} RWF`
+                              : dict.common.requestQuote}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Quick Actions Strip */}
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200/70">
                         <button
                           type="button"
                           onClick={async () => {
@@ -1387,226 +1602,62 @@ export function AdminBookingsDashboard({
                               );
                             }
                           }}
-                          className="text-slate-400 hover:text-[#0F284E] p-1 rounded-md hover:bg-white transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-[#0F284E] hover:text-[#0F284E] cursor-pointer"
                           title={db.card.copyRefTitle}
                         >
                           <Copy className="h-3 w-3" />
+                          <span>{enq.referenceCode}</span>
+                        </button>
+
+                        <a
+                          href={`tel:${enq.customerPhone}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#0F284E] hover:text-[#0F284E]"
+                          title={db.card.callTitle}
+                        >
+                          <Phone className="h-3 w-3" />
+                          <span>{locale === "fr" ? "Appeler" : "Call"}</span>
+                        </a>
+
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                          title={db.card.whatsappTitle}
+                        >
+                          <MessageSquare className="h-3 w-3 text-emerald-600" />
+                          <span>WhatsApp</span>
+                        </a>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuickNoteEnquiry(enq);
+                            setQuickNoteText("");
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#0F284E] hover:text-[#0F284E] cursor-pointer"
+                          title={db.card.addNoteTooltip}
+                        >
+                          <StickyNote className="h-3 w-3" />
+                          <span>{locale === "fr" ? "Note" : "Note"}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenInvoiceForBooking(enq.id)}
+                          disabled={loadingInvoiceId === enq.id}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0F284E] hover:border-[#0F284E] cursor-pointer disabled:opacity-50"
+                        >
+                          {loadingInvoiceId === enq.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Receipt className="h-3 w-3 text-amber-500" />
+                          )}
+                          <span>{locale === "fr" ? "Facture" : "Invoice"}</span>
                         </button>
                       </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {getProximityBadge(enq.pickupDate)}
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${badge.bg}`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${badge.dot}`}
-                          />
-                          {badge.label}
-                        </span>
-                      </div>
                     </div>
-
-                    {/* Body */}
-                    <div className="p-4 space-y-3">
-                      {/* Customer + Direct Contact */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="font-bold text-sm text-slate-900 truncate">
-                            {enq.customerName}
-                          </h3>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-0.5">
-                            <span className="font-mono">{enq.customerPhone}</span>
-                            <span>&bull;</span>
-                            <span>
-                              {enq.passengerCount}{" "}
-                              {enq.passengerCount === 1
-                                ? db.card.paxSingular
-                                : db.card.paxPlural}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <a
-                            href={`tel:${enq.customerPhone}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#0F284E] hover:text-[#0F284E] transition-colors"
-                            title={db.card.callTitle}
-                            aria-label={db.card.callTitle}
-                          >
-                            <Phone className="h-3.5 w-3.5" />
-                          </a>
-                          <a
-                            href={waUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
-                            title={db.card.whatsappTitle}
-                          >
-                            <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
-                            <span>WhatsApp</span>
-                          </a>
-                        </div>
-                      </div>
-
-                      {/* Journey Details Box */}
-                      <div className="rounded-xl bg-slate-50 border border-slate-100 p-3 space-y-2 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-bold text-[#0F284E] truncate">
-                            {getServiceIcon(enq.serviceType)}
-                            <span className="truncate">
-                              {getServiceName(enq.serviceType)}
-                            </span>
-                          </span>
-                          {enq.quotedPriceRwf ? (
-                            <span className="font-mono text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-0.5 shrink-0">
-                              {enq.quotedPriceRwf.toLocaleString()} RWF
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
-                          <span className="inline-flex items-center gap-1.5 font-medium">
-                            <Calendar className="h-3.5 w-3.5 text-amber-500" />
-                            <span>{enq.pickupDate}</span>
-                            <span className="text-slate-400">
-                              {db.card.atWord}
-                            </span>
-                            <strong className="font-mono text-[#0F284E]">
-                              {enq.pickupTime}
-                            </strong>
-                          </span>
-                          {flightNum && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-[10px] font-mono font-bold text-sky-800">
-                              <Plane className="h-2.5 w-2.5" />
-                              {flightNum}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-600 truncate">
-                          <MapPin className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                          <span className="truncate font-medium">
-                            {enq.pickupLocation}
-                          </span>
-                          {enq.dropoffLocation && (
-                            <>
-                              <span className="text-slate-400">&rarr;</span>
-                              <span className="truncate">
-                                {enq.dropoffLocation}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Vehicle Allocation Strip */}
-                      {displayAssignedVehicle ? (
-                        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <Car className="h-4 w-4 text-emerald-700 shrink-0" />
-                            <div className="min-w-0">
-                              <span className="font-bold text-slate-900 block truncate">
-                                {displayAssignedVehicle}
-                              </span>
-                              {enq.driverName && (
-                                <span className="text-[11px] text-slate-500 block truncate">
-                                  {db.card.driverPrefix}
-                                  {enq.driverName}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => openAssignModal(enq)}
-                            className="text-[11px] font-bold text-[#0F284E] hover:underline shrink-0 cursor-pointer"
-                          >
-                            {db.card.reassign}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-[11px]">
-                            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                            <span>{db.card.pendingVehicleAssignment}</span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => openAssignModal(enq)}
-                            className="rounded-lg bg-white hover:bg-amber-100 border border-amber-300 px-2.5 py-1 text-[11px] font-bold text-amber-950 transition-colors shrink-0 cursor-pointer"
-                          >
-                            {db.card.assignFleet}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Card Footer */}
-                  <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
-                    <select
-                      aria-label={db.filters.statusLabel}
-                      disabled={updatingStatusId === enq.id}
-                      value={enq.status}
-                      onChange={(e) =>
-                        handleQuickStatusChange(
-                          enq.id,
-                          e.target.value as EnquiryRecord["status"]
-                        )
-                      }
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F284E] focus:border-[#0F284E] focus:outline-none disabled:opacity-50 max-w-[130px]"
-                    >
-                      <option value="New">{db.statuses.New}</option>
-                      <option value="Contacted">{db.statuses.Contacted}</option>
-                      <option value="Quoted">{db.statuses.Quoted}</option>
-                      <option value="Confirmed">{db.statuses.Confirmed}</option>
-                      <option value="Completed">{db.statuses.Completed}</option>
-                      <option value="Cancelled">{db.statuses.Cancelled}</option>
-                    </select>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuickNoteEnquiry(enq);
-                          setQuickNoteText("");
-                        }}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#0F284E] hover:text-[#0F284E] transition-colors cursor-pointer"
-                        title={db.card.addNoteTooltip}
-                        aria-label={db.card.addNoteTooltip}
-                      >
-                        <StickyNote className="h-3.5 w-3.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenInvoiceForBooking(enq.id)}
-                        disabled={loadingInvoiceId === enq.id}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F284E] hover:border-[#0F284E] hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
-                        title={
-                          locale === "fr"
-                            ? "Générer ou voir la facture"
-                            : "Generate or view invoice"
-                        }
-                      >
-                        {loadingInvoiceId === enq.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Receipt className="h-3.5 w-3.5 text-amber-500" />
-                        )}
-                        <span>{locale === "fr" ? "Facture" : "Invoice"}</span>
-                      </button>
-
-                      <Link
-                        href={`/admin/enquiries/${enq.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#0F284E] hover:bg-[#1A3E72] px-3 py-1.5 text-xs font-semibold text-white transition-colors whitespace-nowrap"
-                      >
-                        <span>{db.card.manageBtn}</span>
-                        <ArrowRight className="h-3.5 w-3.5 text-[#FACC15]" />
-                      </Link>
-                    </div>
-                  </div>
+                  )}
                 </div>
               );
             })}

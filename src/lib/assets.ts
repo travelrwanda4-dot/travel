@@ -7,6 +7,8 @@ export interface AssetSlot {
   alt: string;
   category: "brand" | "hero" | "editorial" | "fleet" | "services";
   description: string;
+  imagePresentation?: "cover" | "contain-blur";
+  imagePosition?: string;
 }
 
 export const ASSET_SLOTS: Record<string, AssetSlot> = {
@@ -129,6 +131,51 @@ export const ASSET_SLOTS: Record<string, AssetSlot> = {
   },
 
   // Fleet Leads (Verified Real Fleet Photos)
+  "fleet-hilux-4x4": {
+    id: "fleet-hilux-4x4",
+    title: "Toyota Hilux Double Cab 4x4",
+    publicPath: "/images/fleet/toyota-hilux-4x4.jpg",
+    aspectRatio: "1/1",
+    recommendedSize: "1600x1600px (1:1)",
+    alt: "Black Toyota Hilux Double Cab 4x4 with ARB steel bull bar and all-terrain tires on a scenic Rwandan mountain road",
+    category: "fleet",
+    description: "Main exterior photo of black Toyota Hilux Double Cab 4x4 expedition pickup in Rwanda.",
+    imagePresentation: "cover",
+    imagePosition: "object-[50%_72%]",
+  },
+  "fleet-yutong-54-coach": {
+    id: "fleet-yutong-54-coach",
+    title: "Yutong 54-Seater Executive Coach",
+    publicPath: "/images/fleet/yutong-54-seater-coach.jpg",
+    aspectRatio: "1/1",
+    recommendedSize: "1254x1254px (1:1)",
+    alt: "White TravelRwanda 54-seater Yutong executive touring coach bus ready for group dispatch",
+    category: "fleet",
+    description: "Main exterior photo of Travel Rwanda 54-seater Yutong executive coach bus.",
+    imagePresentation: "contain-blur",
+  },
+  "fleet-kia-k5-hybrid": {
+    id: "fleet-kia-k5-hybrid",
+    title: "Kia K5 Hybrid Executive Sedan",
+    publicPath: "/images/fleet/kia-k5-hybrid.jpg",
+    aspectRatio: "1/1",
+    recommendedSize: "1080x1080px (1:1)",
+    alt: "Pearl White and Gloss Black TravelRwanda Kia K5 Hybrid executive sedans",
+    category: "fleet",
+    description: "Main exterior showcase of Pearl White and Gloss Black Kia K5 Hybrid sedans.",
+    imagePresentation: "contain-blur",
+  },
+  "fleet-hyundai-tucson-ix35": {
+    id: "fleet-hyundai-tucson-ix35",
+    title: "Hyundai Tucson ix35 SUV",
+    publicPath: "/images/fleet/hyundai-tucson-ix35.jpg",
+    aspectRatio: "1/1",
+    recommendedSize: "1080x1080px (1:1)",
+    alt: "Silver metallic Hyundai Tucson ix35 SUV front and side profile views in Kigali",
+    category: "fleet",
+    description: "Main exterior front and side showcase of silver Hyundai Tucson ix35 SUV.",
+    imagePresentation: "contain-blur",
+  },
   "fleet-txl-main": {
     id: "fleet-txl-main",
     title: "Toyota Land Cruiser Prado TXL",

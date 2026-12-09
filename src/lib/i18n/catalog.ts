@@ -57,7 +57,7 @@ const FR_CATEGORIES: Record<string, CategoryTranslation> = {
   "cat-van": {
     name: "Vans & Bus",
     description:
-      "Vans de passagers à toit surélevé et minibus Toyota Coaster 28 places pour délégations et groupes familiaux.",
+      "Vans de passagers à toit surélevé, minibus Toyota Coaster 28 places et autocars exécutifs 54 places pour délégations, mariages et grands groupes.",
   },
   "cat-wedding": {
     name: "Mariage & VIP",
@@ -126,6 +126,96 @@ const FR_SERVICES: Record<string, ServiceTranslation> = {
 };
 
 const FR_VEHICLES: Record<string, VehicleTranslation> = {
+  "veh-toyota-hilux-4x4": {
+    name: "Toyota Hilux Double Cabine 4x4",
+    subtitle:
+      "Pick-up 4x4 noir 2.8L GD-6 turbo-diesel équipé d’un pare-chocs acier ARB, projecteurs LED et pneus tout-terrain",
+    description:
+      "Conçu pour les routes de montagne les plus exigeantes du Rwanda, les parcs nationaux et les missions de terrain, ce Toyota Hilux Double Cabine 4x4 noir associe le moteur 2.8L GD-6 turbo-diesel (204 ch, 500 Nm) à un pare-chocs acier ARB haute résistance, double projecteurs LED, pneus BFGoodrich All-Terrain T/A KO2 et une benne polyvalente pour le matériel d’expédition.",
+    transmission: "Automatique (6 vitesses 4x4 gamme courte)",
+    fuelType: "Diesel (2.8L GD-6 Turbo 4x4)",
+    suitableUses: [
+      "Expéditions aux parcs Akagera, Volcans & Nyungwe",
+      "Missions terrain ONG, ingénierie & province",
+      "Transport d’équipements lourds & bagages d’expédition",
+      "Trajets toutes saisons dans les reliefs du Rwanda",
+    ],
+    includedItems: [
+      "Contrôle 4x4 et sécurité tout-terrain avant départ",
+      "Pare-chocs acier ARB et pneus tout-terrain vérifiés",
+      "Support dispatch et assistance routière 24h/24 et 7j/7",
+    ],
+    excludedItems: [
+      "Carburant (livré avec relevé initial documenté)",
+      "Droits d’entrée véhicule dans les parcs nationaux et indemnité chauffeur si applicable",
+    ],
+  },
+  "veh-yutong-54-coach": {
+    name: "Autocar Exécutif Yutong 54 Places",
+    subtitle:
+      "Autocar de tourisme grand format 12 mètres climatisé 54 places pour sommets, mariages et grandes délégations",
+    description:
+      "Pensé pour les grandes délégations, conférences internationales, transferts d’invités de mariage et excursions institutionnelles à travers le Rwanda, notre autocar Yutong 54 places (classe tourisme ZK6122H9) offre une suspension pneumatique confortable, une climatisation intégrale en pavillon, 54 sièges inclinables 2+2 avec ceintures, porte-bagages cabine et vastes soutes traversantes de 8,5 à 10,5 m³.",
+    transmission: "Manuelle (6 vitesses poids lourd)",
+    fuelType: "Diesel (Turbo Intercooler Autocar)",
+    suitableUses: [
+      "Conférences internationales & navettes de sommets à Kigali",
+      "Transport d’invités pour grands mariages & Gusaba",
+      "Retraites d’entreprise, églises & sorties scolaires",
+      "Délégations de groupes partout au Rwanda",
+    ],
+    includedItems: [
+      "Assainissement complet et contrôle climatisation grande capacité",
+      "Coordination horaire dédiée et dispatch multi-sites",
+      "Grandes soutes à bagages traversantes sous plancher",
+    ],
+    excludedItems: [
+      "Carburant",
+      "Indemnité d’hébergement chauffeur sur trajets provinciaux de plusieurs jours",
+    ],
+  },
+  "veh-kia-k5-hybrid": {
+    name: "Kia K5 Hybride Berline Exécutive",
+    subtitle:
+      "Berlines exécutives hybrides parallèles Blanc Nacré & Noir Brillant offrant un confort silencieux à Kigali",
+    description:
+      "Disponible en Blanc Nacré et Noir Brillant, la Kia K5 (Optima) Hybride associe un moteur essence 2.4L Theta II à un moteur électrique lithium-polymère développant 199 ch cumulés avec boîte automatique Sportmatic à 6 rapports. Jantes aérodynamiques, climatisation bizone et insonorisation soignée en font le choix idéal pour l’aéroport de Kigali, les rendez-vous d’affaires et les cortèges élégants.",
+    transmission: "Automatique (6 vitesses Hybride)",
+    fuelType: "Hybride Essence (2.4L + Électrique)",
+    suitableUses: [
+      "Accueil exécutif à l’aéroport international de Kigali (KGL)",
+      "Réunions d’affaires, missions diplomatiques & ONG à Kigali",
+      "Location économique sur plusieurs jours à Kigali",
+      "Escorte nuptiale coordonnée blanche & noire",
+    ],
+    includedItems: [
+      "Préparation showroom irréprochable de l’habitacle",
+      "Climatisation automatique bizone",
+      "Support coordinateur WhatsApp 24h/24 et 7j/7",
+    ],
+    excludedItems: ["Carburant (relevé documenté à la remise)"],
+  },
+  "veh-hyundai-tucson-ix35": {
+    name: "Hyundai Tucson ix35 SUV",
+    subtitle:
+      "SUV crossover argent métallisé 5 places à garde au sol élevée, barres de toit et coffre modulable de 591 L",
+    description:
+      "Dans sa finition argent métallisé avec jantes alliage, feux projecteurs et barres de toit pratiques, le Hyundai Tucson (ix35) conjugue agilité en ville à Kigali et garde au sol rassurante pour les collines du Rwanda. Son habitacle spacieux pour 5 passagers et son coffre généreux de 591 L (extensible à 1 436 L banquette 60:40 rabattue) conviennent parfaitement aux visiteurs, familles de la diaspora et professionnels.",
+    transmission: "Automatique (6 vitesses Shiftronic)",
+    fuelType: "Essence / Diesel (2.0L)",
+    suitableUses: [
+      "Déplacements professionnels et familiaux quotidiens à Kigali",
+      "Arrivées à l’aéroport de Kigali (KGL) avec valises",
+      "Escapades de week-end au lac Kivu et à Musanze",
+      "Location fiable sur plusieurs jours pour particuliers et diaspora",
+    ],
+    includedItems: [
+      "Inspection mécanique et contrôle freinage complet",
+      "Intérieur 5 places nettoyé et climatisation fraîche",
+      "Ligne dédiée coordinateur Kigali 24h/24 et 7j/7",
+    ],
+    excludedItems: ["Carburant"],
+  },
   "veh-prado-txl": {
     name: "Toyota Land Cruiser Prado TXL",
     subtitle:
@@ -514,6 +604,30 @@ const FR_ASSET_SLOTS: Record<string, AssetSlotTranslation> = {
     alt: "Flotte de bus Toyota Coaster blancs pour conférences et entreprises",
     description:
       "Image principale du service Transport d’entreprise & événements.",
+  },
+  "fleet-hilux-4x4": {
+    title: "Toyota Hilux Double Cabine 4x4",
+    alt: "Toyota Hilux Double Cabine 4x4 noir avec pare-chocs acier ARB et pneus tout-terrain sur une route de montagne au Rwanda",
+    description:
+      "Photo extérieure principale du pick-up d’expédition Toyota Hilux Double Cabine 4x4 noir au Rwanda.",
+  },
+  "fleet-yutong-54-coach": {
+    title: "Autocar Exécutif Yutong 54 Places",
+    alt: "Autocar de tourisme blanc TravelRwanda Yutong 54 places prêt au départ pour groupes",
+    description:
+      "Photo extérieure principale de l’autocar exécutif Yutong 54 places Travel Rwanda.",
+  },
+  "fleet-kia-k5-hybrid": {
+    title: "Kia K5 Hybride Berline Exécutive",
+    alt: "Berlines exécutives TravelRwanda Kia K5 Hybride Blanc Nacré et Noir Brillant",
+    description:
+      "Présentation extérieure des berlines Kia K5 Hybride Blanc Nacré et Noir Brillant.",
+  },
+  "fleet-hyundai-tucson-ix35": {
+    title: "Hyundai Tucson ix35 SUV",
+    alt: "Vues avant et profil du SUV Hyundai Tucson ix35 argent métallisé à Kigali",
+    description:
+      "Présentation extérieure avant et profil du SUV Hyundai Tucson ix35 argent.",
   },
   "fleet-txl-main": {
     title: "Toyota Land Cruiser Prado TXL",

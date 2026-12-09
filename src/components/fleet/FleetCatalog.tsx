@@ -119,7 +119,7 @@ export function FleetCatalog({ initialVehicles, categories }: FleetCatalogProps)
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 xl:gap-6">
           {filteredVehicles.map((rawVehicle) => {
             const vehicle = localizeVehicle(rawVehicle, locale);
             const rawSlot = getVehicleAssetSlot(rawVehicle);
@@ -129,41 +129,42 @@ export function FleetCatalog({ initialVehicles, categories }: FleetCatalogProps)
             return (
               <div
                 key={vehicle.id}
-                className="group relative flex flex-col justify-between rounded-[24px] border border-[#E2E8F0]/95 bg-white p-4 sm:p-5 shadow-[0_10px_28px_-14px_rgba(15,40,78,0.08)] hover:border-[#0F284E]/45 hover:shadow-[0_24px_48px_-16px_rgba(15,40,78,0.16)] hover:-translate-y-1 transition-all duration-300"
+                className="group relative flex flex-col justify-between rounded-[24px] border border-[#E2E8F0]/95 bg-white p-3.5 sm:p-4 shadow-[0_10px_28px_-14px_rgba(15,40,78,0.08)] hover:border-[#0F284E]/45 hover:shadow-[0_24px_48px_-16px_rgba(15,40,78,0.16)] hover:-translate-y-1 transition-all duration-300"
               >
                 {/* 1. CAR IMAGE ONLY */}
-                <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl bg-[#F1F5F9] ring-1 ring-inset ring-black/5">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F1F5F9] ring-1 ring-inset ring-black/5">
                   <SafeVehicleImage
                     src={imageSrc}
                     alt={slot?.alt || vehicle.name}
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover object-center group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    presentation={slot.imagePresentation}
+                    className={`object-cover ${slot.imagePosition || "object-center"} group-hover:scale-[1.04] transition-transform duration-500 ease-out`}
                   />
                 </div>
 
                 {/* 2. VEHICLE NAME ONLY */}
                 <div className="pt-4 pb-3.5 flex-1 flex items-center">
-                  <h3 className="text-[17px] sm:text-lg font-extrabold tracking-tight text-[#0F284E] group-hover:text-[#225193] transition-colors leading-snug">
+                  <h3 className="text-[15px] xl:text-[17px] font-extrabold tracking-tight text-[#0F284E] group-hover:text-[#225193] transition-colors leading-snug">
                     {vehicle.name}
                   </h3>
                 </div>
 
                 {/* 3. TWO COLORED CTAs (VIEW OR BOOK) */}
-                <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100">
+                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100">
                   <Link
                     href={`/fleet/${vehicle.slug}`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-white shadow-xs hover:shadow-md active:scale-[0.98] transition-all group/view"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-2.5 py-2.5 xl:px-3 xl:py-3 text-[11px] xl:text-xs font-extrabold uppercase tracking-wider text-white whitespace-nowrap shadow-xs hover:shadow-md active:scale-[0.98] transition-all group/view"
                   >
-                    <Eye className="h-3.5 w-3.5 text-slate-200 group-hover/view:text-white" />
+                    <Eye className="h-3.5 w-3.5 text-slate-200 group-hover/view:text-white shrink-0" />
                     <span>{dict.common.view}</span>
                   </Link>
 
                   <Link
                     href={`/plan-your-journey?vehicle=${vehicle.slug}`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] border-2 border-[#FACC15] hover:border-[#EAB308] px-3 py-3 text-xs font-black uppercase tracking-wider text-[#091A34] shadow-xs hover:shadow-md active:scale-[0.98] transition-all group/btn"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] border-2 border-[#FACC15] hover:border-[#EAB308] px-2.5 py-2.5 xl:px-3 xl:py-3 text-[11px] xl:text-xs font-black uppercase tracking-wider text-[#091A34] whitespace-nowrap shadow-xs hover:shadow-md active:scale-[0.98] transition-all group/btn"
                   >
                     <span>{dict.common.book}</span>
-                    <ArrowRight className="h-3.5 w-3.5 stroke-[3] transition-transform group-hover/btn:translate-x-0.5" />
+                    <ArrowRight className="h-3.5 w-3.5 stroke-[3] shrink-0 transition-transform group-hover/btn:translate-x-0.5" />
                   </Link>
                 </div>
               </div>

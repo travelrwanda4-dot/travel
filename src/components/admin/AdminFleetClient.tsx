@@ -769,7 +769,8 @@ export function AdminFleetClient({
                     <SafeVehicleImage
                       src={slot.publicPath}
                       alt={v.name}
-                      className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+                      presentation={slot.imagePresentation}
+                      className={`object-cover ${slot.imagePosition || "object-center"} transition-transform duration-300 group-hover:scale-[1.02]`}
                     />
 
                     {/* Top badges overlay */}

@@ -725,7 +725,8 @@ export function QuickPlannerForm({ vehicles = [] }: QuickPlannerFormProps) {
                             alt={slot.alt || vehicle.name}
                             loading="eager"
                             sizes="(max-width: 768px) 100vw, 360px"
-                            className="object-cover object-center"
+                            presentation={slot.imagePresentation}
+                            className={`object-cover ${slot.imagePosition || "object-center"}`}
                             onImageError={() =>
                               setBrokenImages((prev) => ({
                                 ...prev,

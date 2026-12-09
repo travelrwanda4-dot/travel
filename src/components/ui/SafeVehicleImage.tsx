@@ -40,6 +40,7 @@ export interface SafeVehicleImageProps {
   alt: string;
   sizes?: string;
   className?: string;
+  presentation?: "cover" | "contain-blur";
   priority?: boolean;
   loading?: "eager" | "lazy";
   onImageError?: (failedUrl: string) => void;
@@ -55,6 +56,7 @@ export function SafeVehicleImage({
   alt,
   sizes = "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw",
   className = "object-cover object-center",
+  presentation = "cover",
   priority,
   loading,
   onImageError,
@@ -80,6 +82,32 @@ export function SafeVehicleImage({
   }
 
   if (isNextImageSafeSrc(cleanSrc)) {
+    if (presentation === "contain-blur") {
+      return (
+        <>
+          <Image
+            src={cleanSrc}
+            alt=""
+            aria-hidden="true"
+            fill
+            sizes={sizes}
+            loading={loading}
+            className="object-cover object-center scale-110 blur-xl opacity-45 brightness-95 pointer-events-none select-none"
+          />
+          <Image
+            src={cleanSrc}
+            alt={alt}
+            fill
+            sizes={sizes}
+            priority={priority}
+            loading={loading}
+            className="object-contain object-center drop-shadow-sm transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            onError={handleError}
+          />
+        </>
+      );
+    }
+
     return (
       <Image
         src={cleanSrc}
@@ -95,6 +123,29 @@ export function SafeVehicleImage({
   }
 
   if (isRenderableExternalUrl(cleanSrc)) {
+    if (presentation === "contain-blur") {
+      return (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={cleanSrc}
+            alt=""
+            aria-hidden="true"
+            loading={loading}
+            className="absolute inset-0 h-full w-full object-cover object-center scale-110 blur-xl opacity-45 brightness-95 pointer-events-none select-none"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={cleanSrc}
+            alt={alt}
+            loading={loading}
+            className="absolute inset-0 h-full w-full object-contain object-center drop-shadow-sm transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            onError={handleError}
+          />
+        </>
+      );
+    }
+
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img

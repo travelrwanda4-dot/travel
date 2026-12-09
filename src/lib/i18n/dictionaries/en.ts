@@ -114,10 +114,10 @@ export const en: Dictionary = {
       "Arrive with confidence. Travel in comfort. Premium car rentals, Kigali airport transfers, and coordinated event transport in Rwanda.",
     fleetTitle: "Vehicles & Fleet | Travel Rwanda — Transport Services",
     fleetDescription:
-      "Explore Travel Rwanda's fleet in Kigali: Toyota Land Cruiser Prado TXL & Expedition, Yangwang U8, BYD Seal U, Kia K5, Kia Sorento, Hyundai Tucson, Toyota HiAce, and Toyota Coaster buses.",
+      "Explore Travel Rwanda's fleet in Kigali: Toyota Hilux Double Cab 4x4, Yutong 54-Seater Executive Coach, Kia K5 Hybrid, Hyundai Tucson ix35, Toyota Land Cruiser Prado TXL & Expedition, Yangwang U8, BYD Seal U, Kia Sorento, Toyota HiAce, and Toyota Coaster buses.",
     vehiclesTitle: "Vehicles | Travel Rwanda — Transport Services",
     vehiclesDescription:
-      "Browse Travel Rwanda's verified vehicles in Kigali: Land Cruiser Prado TXL & 4x4 Expedition, Yangwang U8, BYD Seal U, Kia K5, Kia Sorento, Hyundai Tucson, Toyota HiAce, and Toyota Coaster buses.",
+      "Browse Travel Rwanda's verified vehicles in Kigali: Toyota Hilux 4x4, Yutong 54-Seater Coach, Kia K5 Hybrid, Hyundai Tucson ix35, Land Cruiser Prado TXL & 4x4 Expedition, Yangwang U8, BYD Seal U, Kia Sorento, Toyota HiAce, and Toyota Coaster buses.",
     vehicleNotFoundTitle: "Vehicle Not Found | Travel Rwanda",
     vehicleTitleSuffix: " | Travel Rwanda Fleet",
     servicesTitle: "Transport Services | Travel Rwanda",

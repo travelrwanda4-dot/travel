@@ -99,7 +99,7 @@ export default async function VehicleDetailPage({ params }: Props) {
           {/* Primary Vehicle Frame */}
           <PlaceholderImage
             slotId={vehicle.imageUrl || vehicle.primaryAssetSlot}
-            aspectRatioClass="aspect-[3/2]"
+            aspectRatioClass="aspect-[4/3]"
             className="shadow-md bg-[#F1F5F9]"
           />
 

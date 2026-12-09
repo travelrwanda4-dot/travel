@@ -537,7 +537,8 @@ export function BookingWizard({ vehicles, services }: Props) {
                   src={vehicleSlot.publicPath}
                   alt={vehicleSlot.alt || selectedVehicle?.name || w.summaryLabels.vehicle}
                   sizes="96px"
-                  className="object-cover object-center"
+                  presentation={vehicleSlot.imagePresentation}
+                  className={`object-cover ${vehicleSlot.imagePosition || "object-center"}`}
                   onImageError={() => setBrokenVehicleImgPath(vehicleSlot.publicPath)}
                 />
               ) : (
@@ -655,7 +656,8 @@ export function BookingWizard({ vehicles, services }: Props) {
               src={vehicleSlot.publicPath}
               alt={vehicleSlot.alt || selectedVehicle?.name || w.selectedVehicle}
               sizes="96px"
-              className="object-cover object-center"
+              presentation={vehicleSlot.imagePresentation}
+              className={`object-cover ${vehicleSlot.imagePosition || "object-center"}`}
               onImageError={() => setBrokenVehicleImgPath(vehicleSlot.publicPath)}
             />
           ) : (
@@ -1358,7 +1360,8 @@ export function BookingWizard({ vehicles, services }: Props) {
                     src={vehicleSlot.publicPath}
                     alt={vehicleSlot.alt || selectedVehicle?.name || w.summaryLabels.vehicle}
                     sizes="(max-width: 1024px) 100vw, 440px"
-                    className="object-cover object-center"
+                    presentation={vehicleSlot.imagePresentation}
+                    className={`object-cover ${vehicleSlot.imagePosition || "object-center"}`}
                     onImageError={() =>
                       setBrokenVehicleImgPath(vehicleSlot.publicPath)
                     }
