@@ -20,8 +20,10 @@ import {
   AdminToast,
   copyTextSafely,
   downloadCsvFile,
+  formatHumanYmd,
   getKigaliDateAnchors,
   getSafeDayDiff,
+  shiftYmdDate,
   useAdminToast,
   useSyncedState,
 } from "./AdminUi";
@@ -41,9 +43,6 @@ import {
   X,
   LayoutGrid,
   List,
-  Columns3,
-  UserCheck,
-  CalendarDays,
   ShieldAlert,
   ArrowRight,
   Phone,
@@ -53,6 +52,10 @@ import {
   Inbox,
   RotateCcw,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
+  UserCheck,
   Mail,
 } from "lucide-react";
 
@@ -65,8 +68,9 @@ interface Props {
   initialSearch?: string;
 }
 
-type ViewMode = "cards" | "table" | "kanban" | "schedule";
+type ViewMode = "cards" | "table";
 type TypeFilter = "all" | "bookings" | "messages";
+type DateMode = "day" | "all";
 type SortBy = "pickupAsc" | "pickupDesc" | "createdDesc" | "passengers";
 
 const CUSTOM_VEHICLE_SENTINEL = "__custom__";
@@ -112,28 +116,26 @@ function filterAndSortEnquiries(params: {
   vehicles: Vehicle[];
   locale: "en" | "fr";
   typeFilter: TypeFilter;
+  dateMode: DateMode;
+  selectedDate: string;
   searchQuery: string;
   statusFilter: string;
   serviceFilter: string;
   assignmentFilter: string;
-  dateFilter: string;
   sortBy: SortBy;
-  today: string;
-  next7Days: string;
 }): EnquiryRecord[] {
   const {
     enquiries,
     vehicles,
     locale,
     typeFilter,
+    dateMode,
+    selectedDate,
     searchQuery,
     statusFilter,
     serviceFilter,
     assignmentFilter,
-    dateFilter,
     sortBy,
-    today,
-    next7Days,
   } = params;
 
   const getLocalizedVehicle = (rawName?: string | null) => {
@@ -209,14 +211,8 @@ function filterAndSortEnquiries(params: {
     );
   }
 
-  if (dateFilter === "today") {
-    result = result.filter((e) => e.pickupDate === today);
-  } else if (dateFilter === "upcoming7") {
-    result = result.filter(
-      (e) => e.pickupDate >= today && e.pickupDate <= next7Days
-    );
-  } else if (dateFilter === "past") {
-    result = result.filter((e) => e.pickupDate < today);
+  if (dateMode === "day" && !searchQuery.trim() && typeFilter !== "messages") {
+    result = result.filter((e) => e.pickupDate === selectedDate);
   }
 
   return [...result].sort((a, b) => {
@@ -292,16 +288,23 @@ export function AdminBookingsDashboard({
     return () => clearInterval(interval);
   }, [locale]);
 
-  // Filters & Search
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  // Filters & Date Navigation (defaults to Today's Bookings)
+  const hasDeepLink = Boolean(initialStatus || initialSearch);
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("bookings");
+  const [dateMode, setDateMode] = useState<DateMode>(
+    hasDeepLink ? "all" : "day"
+  );
+  const [selectedDate, setSelectedDate] = useState<string>(
+    () => dateAnchors.today
+  );
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialSearch || "");
   const [statusFilter, setStatusFilter] = useState<string>(
     initialStatus || "all"
   );
   const [serviceFilter, setServiceFilter] = useState<string>("all");
   const [assignmentFilter, setAssignmentFilter] = useState<string>("all");
-  const [dateFilter, setDateFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<SortBy>("createdDesc");
+  const [sortBy, setSortBy] = useState<SortBy>("pickupAsc");
 
   // Modals state
   const [isNewBookingModalOpen, setIsNewBookingModalOpen] = useState(false);
@@ -423,20 +426,22 @@ export function AdminBookingsDashboard({
   };
 
   const resetAllFilters = () => {
-    setTypeFilter("all");
+    setTypeFilter("bookings");
+    setDateMode("day");
+    setSelectedDate(dateAnchors.today);
     setStatusFilter("all");
     setServiceFilter("all");
     setAssignmentFilter("all");
-    setDateFilter("all");
     setSearchQuery("");
   };
 
+  const advancedFilterCount =
+    (statusFilter !== "all" ? 1 : 0) +
+    (serviceFilter !== "all" ? 1 : 0) +
+    (assignmentFilter !== "all" ? 1 : 0);
+
   const hasActiveFilters =
-    typeFilter !== "all" ||
-    statusFilter !== "all" ||
-    serviceFilter !== "all" ||
-    assignmentFilter !== "all" ||
-    dateFilter !== "all" ||
+    advancedFilterCount > 0 ||
     searchQuery.trim().length > 0;
 
   // Status Badges
@@ -726,7 +731,6 @@ export function AdminBookingsDashboard({
   };
 
   // Filtering & Sorting
-  const { today: anchorToday, next7Days: anchorNext7Days } = dateAnchors;
   const filteredEnquiries = useMemo(
     () =>
       filterAndSortEnquiries({
@@ -734,28 +738,26 @@ export function AdminBookingsDashboard({
         vehicles,
         locale,
         typeFilter,
+        dateMode,
+        selectedDate,
         searchQuery,
         statusFilter,
         serviceFilter,
         assignmentFilter,
-        dateFilter,
         sortBy,
-        today: anchorToday,
-        next7Days: anchorNext7Days,
       }),
     [
       enquiries,
       vehicles,
       locale,
       typeFilter,
+      dateMode,
+      selectedDate,
       searchQuery,
       statusFilter,
       serviceFilter,
       assignmentFilter,
-      dateFilter,
       sortBy,
-      anchorToday,
-      anchorNext7Days,
     ]
   );
 
@@ -796,16 +798,18 @@ export function AdminBookingsDashboard({
       isContactMessageEnquiry(e)
     ).length;
     const bookingCount = total - messageCount;
-    const newCount = enquiries.filter((e) => e.status === "New").length;
+    const newCount = enquiries.filter(
+      (e) => !isContactMessageEnquiry(e) && e.status === "New"
+    ).length;
     const contactedCount = enquiries.filter(
       (e) => e.status === "Contacted"
     ).length;
     const quotedCount = enquiries.filter((e) => e.status === "Quoted").length;
     const confirmedCount = enquiries.filter(
-      (e) => e.status === "Confirmed"
+      (e) => !isContactMessageEnquiry(e) && e.status === "Confirmed"
     ).length;
     const completedCount = enquiries.filter(
-      (e) => e.status === "Completed"
+      (e) => !isContactMessageEnquiry(e) && e.status === "Completed"
     ).length;
     const cancelledCount = enquiries.filter(
       (e) => e.status === "Cancelled"
@@ -827,11 +831,6 @@ export function AdminBookingsDashboard({
         e.status !== "Cancelled"
     ).length;
 
-    const serviceCounts: Record<string, number> = {};
-    for (const e of enquiries) {
-      serviceCounts[e.serviceType] = (serviceCounts[e.serviceType] || 0) + 1;
-    }
-
     return {
       total,
       bookingCount,
@@ -844,155 +843,95 @@ export function AdminBookingsDashboard({
       cancelledCount,
       unassignedActive,
       todayPickups,
-      serviceCounts,
     };
   }, [enquiries, dateAnchors]);
 
-  // Schedule grouping
-  const scheduleGroups = useMemo(() => {
-    const { today, tomorrow, next7Days } = dateAnchors;
+  const formattedSelectedDate = formatHumanYmd(
+    selectedDate,
+    locale,
+    dateAnchors
+  );
 
-    const groups: {
-      title: string;
-      subtitle: string;
-      accent: string;
-      items: EnquiryRecord[];
-    }[] = [
-      {
-        title: db.schedule.todayTitle,
-        subtitle: `${db.schedule.todaySubtitlePrefix} (${today})`,
-        accent: "bg-rose-600",
-        items: filteredEnquiries.filter((e) => e.pickupDate === today),
-      },
-      {
-        title: db.schedule.tomorrowTitle,
-        subtitle: `${db.schedule.tomorrowSubtitlePrefix} (${tomorrow})`,
-        accent: "bg-amber-500",
-        items: filteredEnquiries.filter((e) => e.pickupDate === tomorrow),
-      },
-      {
-        title: db.schedule.weekTitle,
-        subtitle: db.schedule.weekSubtitle,
-        accent: "bg-[#0F284E]",
-        items: filteredEnquiries.filter(
-          (e) => e.pickupDate > tomorrow && e.pickupDate <= next7Days
-        ),
-      },
-      {
-        title: db.schedule.futureTitle,
-        subtitle: db.schedule.futureSubtitle,
-        accent: "bg-sky-600",
-        items: filteredEnquiries.filter((e) => e.pickupDate > next7Days),
-      },
-      {
-        title: db.schedule.pastTitle,
-        subtitle: db.schedule.pastSubtitle,
-        accent: "bg-slate-500",
-        items: filteredEnquiries.filter((e) => e.pickupDate < today),
-      },
-    ];
+  const renderEmptyState = () => {
+    const isDayEmpty =
+      dateMode === "day" &&
+      !searchQuery.trim() &&
+      typeFilter !== "messages" &&
+      advancedFilterCount === 0;
 
-    return groups.filter((g) => g.items.length > 0);
-  }, [filteredEnquiries, db, dateAnchors]);
-
-  // Kanban Columns
-  const kanbanColumns: {
-    status: EnquiryRecord["status"];
-    title: string;
-    dot: string;
-    border: string;
-  }[] = [
-    {
-      status: "New",
-      title: db.kanban.newRequestsTitle,
-      dot: "bg-amber-500",
-      border: "border-t-amber-400",
-    },
-    {
-      status: "Contacted",
-      title: db.statuses.Contacted,
-      dot: "bg-sky-500",
-      border: "border-t-sky-400",
-    },
-    {
-      status: "Quoted",
-      title: db.statuses.Quoted,
-      dot: "bg-violet-500",
-      border: "border-t-violet-400",
-    },
-    {
-      status: "Confirmed",
-      title: db.kanban.confirmedReady,
-      dot: "bg-emerald-500",
-      border: "border-t-emerald-500",
-    },
-    {
-      status: "Completed",
-      title: db.statuses.Completed,
-      dot: "bg-slate-400",
-      border: "border-t-slate-400",
-    },
-  ];
-
-  const statusTabs: { value: string; label: string; count: number }[] = [
-    { value: "all", label: db.filters.allStatuses, count: stats.total },
-    { value: "New", label: db.statuses.New, count: stats.newCount },
-    {
-      value: "Contacted",
-      label: db.statuses.Contacted,
-      count: stats.contactedCount,
-    },
-    { value: "Quoted", label: db.statuses.Quoted, count: stats.quotedCount },
-    {
-      value: "Confirmed",
-      label: db.statuses.Confirmed,
-      count: stats.confirmedCount,
-    },
-    {
-      value: "Completed",
-      label: db.statuses.Completed,
-      count: stats.completedCount,
-    },
-    {
-      value: "Cancelled",
-      label: db.statuses.Cancelled,
-      count: stats.cancelledCount,
-    },
-  ];
-
-  const renderEmptyState = () => (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center space-y-3">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-        <Calendar className="h-6 w-6" />
-      </div>
-      <h3 className="font-display text-lg font-bold text-[#0F284E]">
-        {db.emptyTitle}
-      </h3>
-      <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-        {db.emptyBody}
-      </p>
-      <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
-        {hasActiveFilters && (
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center space-y-3">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+          <Calendar className="h-6 w-6" />
+        </div>
+        <h3 className="font-display text-lg font-bold text-[#0F284E]">
+          {isDayEmpty
+            ? locale === "fr"
+              ? `Aucune réservation pour ${formattedSelectedDate}`
+              : `No bookings for ${formattedSelectedDate}`
+            : db.emptyTitle}
+        </h3>
+        <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+          {isDayEmpty
+            ? locale === "fr"
+              ? "Utilisez les flèches pour remonter ou avancer dans les jours, ou affichez toutes les dates."
+              : "Use the day arrows to step back or forward in days, or view all bookings."
+            : db.emptyBody}
+        </p>
+        <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+          {isDayEmpty && (
+            <>
+              <button
+                type="button"
+                onClick={() => setSelectedDate(shiftYmdDate(selectedDate, -1))}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>{locale === "fr" ? "Jour précédent" : "Previous Day"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedDate(shiftYmdDate(selectedDate, 1))}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <span>{locale === "fr" ? "Jour suivant" : "Next Day"}</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDateMode("all")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F284E]/25 bg-[#0F284E]/5 px-3.5 py-2 text-xs font-bold text-[#0F284E] hover:bg-[#0F284E]/10 cursor-pointer"
+              >
+                <span>
+                  {locale === "fr"
+                    ? `Voir toutes les réservations (${stats.bookingCount})`
+                    : `Show All Bookings (${stats.bookingCount})`}
+                </span>
+              </button>
+            </>
+          )}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{db.filters.resetFilters}</span>
+            </button>
+          )}
           <button
             type="button"
-            onClick={resetAllFilters}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            onClick={openNewBookingModal}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-4 py-2 text-xs font-bold text-white cursor-pointer"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{db.filters.resetFilters}</span>
+            <Plus className="h-3.5 w-3.5 text-[#FACC15]" />
+            <span>{stripLeadingPlus(db.createBookingBtn)}</span>
           </button>
-        )}
-        <button
-          type="button"
-          onClick={openNewBookingModal}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] px-4 py-2 text-xs font-bold text-white cursor-pointer"
-        >
-          <Plus className="h-3.5 w-3.5 text-[#FACC15]" />
-          <span>{stripLeadingPlus(db.createBookingBtn)}</span>
-        </button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -1058,13 +997,20 @@ export function AdminBookingsDashboard({
       </div>
 
       {/* KPI SUMMARY ROW (4 Clear, Clickable Cards) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Total Bookings */}
         <button
           type="button"
-          onClick={resetAllFilters}
-          className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
-            !hasActiveFilters
+          onClick={() => {
+            setTypeFilter("bookings");
+            setDateMode("all");
+            setStatusFilter("all");
+            setAssignmentFilter("all");
+            setServiceFilter("all");
+            setSearchQuery("");
+          }}
+          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
+            typeFilter === "bookings" && dateMode === "all" && !hasActiveFilters
               ? "border-[#0F284E] bg-white ring-2 ring-[#0F284E]/15 shadow-sm"
               : "border-slate-200 bg-white hover:border-[#0F284E]/40 shadow-2xs"
           }`}
@@ -1073,14 +1019,14 @@ export function AdminBookingsDashboard({
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               {db.kpis.totalBookings}
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0F284E]/8 text-[#0F284E]">
-              <Calendar className="h-4 w-4" />
+            <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#0F284E]/8 text-[#0F284E]">
+              <Calendar className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-2 font-display text-2xl sm:text-3xl font-black text-[#0F284E]">
-            {stats.total}
+          <div className="mt-1.5 font-display text-2xl sm:text-3xl font-black text-[#0F284E]">
+            {stats.bookingCount}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             {stats.todayPickups > 0
               ? `${stats.todayPickups}${db.kpis.pickupsTodaySuffix}`
               : db.kpis.allLoggedRequests}
@@ -1091,10 +1037,13 @@ export function AdminBookingsDashboard({
         <button
           type="button"
           onClick={() => {
+            setTypeFilter("bookings");
             setAssignmentFilter("all");
-            setStatusFilter(statusFilter === "New" ? "all" : "New");
+            const nextStatus = statusFilter === "New" ? "all" : "New";
+            setStatusFilter(nextStatus);
+            setDateMode(nextStatus === "New" ? "all" : "day");
           }}
-          className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
+          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
             statusFilter === "New"
               ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/30 shadow-sm"
               : stats.newCount > 0
@@ -1106,14 +1055,14 @@ export function AdminBookingsDashboard({
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
               {db.kpis.newRequests}
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-              <Inbox className="h-4 w-4" />
+            <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <Inbox className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-2 font-display text-2xl sm:text-3xl font-black text-amber-900">
+          <div className="mt-1.5 font-display text-2xl sm:text-3xl font-black text-amber-900">
             {stats.newCount}
           </div>
-          <p className="mt-1 text-xs text-amber-800/75">
+          <p className="mt-0.5 text-xs text-amber-800/75">
             {db.kpis.needsReviewQuote}
           </p>
         </button>
@@ -1122,12 +1071,14 @@ export function AdminBookingsDashboard({
         <button
           type="button"
           onClick={() => {
+            setTypeFilter("bookings");
             setStatusFilter("all");
-            setAssignmentFilter(
-              assignmentFilter === "unassigned" ? "all" : "unassigned"
-            );
+            const nextAssign =
+              assignmentFilter === "unassigned" ? "all" : "unassigned";
+            setAssignmentFilter(nextAssign);
+            setDateMode(nextAssign === "unassigned" ? "all" : "day");
           }}
-          className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
+          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
             assignmentFilter === "unassigned"
               ? "border-orange-500 bg-orange-50/80 ring-2 ring-orange-400/30 shadow-sm"
               : stats.unassignedActive > 0
@@ -1140,23 +1091,23 @@ export function AdminBookingsDashboard({
               {db.kpis.needsVehicle}
             </span>
             <div
-              className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+              className={`flex h-7 w-7 items-center justify-center rounded-xl ${
                 stats.unassignedActive > 0
                   ? "bg-orange-100 text-orange-600"
                   : "bg-emerald-50 text-emerald-600"
               }`}
             >
-              <ShieldAlert className="h-4 w-4" />
+              <ShieldAlert className="h-3.5 w-3.5" />
             </div>
           </div>
           <div
-            className={`mt-2 font-display text-2xl sm:text-3xl font-black ${
+            className={`mt-1.5 font-display text-2xl sm:text-3xl font-black ${
               stats.unassignedActive > 0 ? "text-orange-700" : "text-emerald-700"
             }`}
           >
             {stats.unassignedActive}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             {stats.unassignedActive > 0
               ? db.kpis.fleetUnassigned
               : db.kpis.allAllocated}
@@ -1167,10 +1118,14 @@ export function AdminBookingsDashboard({
         <button
           type="button"
           onClick={() => {
+            setTypeFilter("bookings");
             setAssignmentFilter("all");
-            setStatusFilter(statusFilter === "Confirmed" ? "all" : "Confirmed");
+            const nextStatus =
+              statusFilter === "Confirmed" ? "all" : "Confirmed";
+            setStatusFilter(nextStatus);
+            setDateMode(nextStatus === "Confirmed" ? "all" : "day");
           }}
-          className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
+          className={`text-left rounded-2xl border p-3.5 sm:p-4 transition-all cursor-pointer ${
             statusFilter === "Confirmed"
               ? "border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-400/30 shadow-sm"
               : "border-slate-200 bg-white hover:border-emerald-300 shadow-2xs"
@@ -1180,77 +1135,163 @@ export function AdminBookingsDashboard({
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
               {db.kpis.confirmed}
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2 className="h-4 w-4" />
+            <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-2 font-display text-2xl sm:text-3xl font-black text-emerald-800">
+          <div className="mt-1.5 font-display text-2xl sm:text-3xl font-black text-emerald-800">
             {stats.confirmedCount}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             {stats.completedCount}
             {db.kpis.completedTripsSuffix}
           </p>
         </button>
       </div>
 
-      {/* SEARCH, TYPE FILTER, STATUS PILLS & VIEW SWITCHER */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3.5">
-        {/* Type Switcher (All | Bookings | Contact Messages) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1">
-            {(
-              [
-                {
-                  id: "all",
-                  label: locale === "fr" ? "Tout" : "All",
-                  count: stats.total,
-                },
-                {
-                  id: "bookings",
-                  label: locale === "fr" ? "Réservations" : "Bookings",
-                  count: stats.bookingCount,
-                },
-                {
-                  id: "messages",
-                  label:
-                    locale === "fr" ? "Messages contact" : "Contact Messages",
-                  count: stats.messageCount,
-                },
-              ] as const
-            ).map((t) => {
-              const active = typeFilter === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTypeFilter(t.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                    active
-                      ? t.id === "messages"
-                        ? "bg-emerald-700 text-white shadow-2xs"
-                        : "bg-[#0F284E] text-white shadow-2xs"
-                      : "text-slate-600 hover:text-[#0F284E]"
-                  }`}
-                >
-                  <span>{t.label}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold ${
-                      active
-                        ? "bg-white/20 text-white"
-                        : "bg-white text-slate-600"
-                    }`}
-                  >
-                    {t.count}
-                  </span>
-                </button>
-              );
-            })}
+      {/* CLEAN 2-ROW CONTROL BAR (DATE NAVIGATOR + SEARCH + OPTIONAL FILTERS) */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs space-y-3">
+        {/* Row 1: Day-by-Day Date Navigator + Bookings/Messages Switch */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          {/* Date Stepper (< Previous Day | Date | Next Day | Today | All Dates) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setTypeFilter("bookings");
+                  setDateMode("day");
+                  setSelectedDate(shiftYmdDate(selectedDate, -1));
+                }}
+                aria-label={locale === "fr" ? "Jour précédent" : "Previous day"}
+                title={locale === "fr" ? "Jour précédent" : "Previous day"}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-[#0F284E] transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+
+              <label className="relative flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-[#0F284E] cursor-pointer hover:bg-white rounded-lg transition-colors">
+                <Calendar className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                <span>
+                  {dateMode === "day"
+                    ? formattedSelectedDate
+                    : locale === "fr"
+                      ? "Toutes les dates"
+                      : "All Dates"}
+                </span>
+                <input
+                  type="date"
+                  aria-label={locale === "fr" ? "Choisir une date" : "Choose date"}
+                  value={selectedDate}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      setTypeFilter("bookings");
+                      setSelectedDate(e.target.value);
+                      setDateMode("day");
+                    }
+                  }}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setTypeFilter("bookings");
+                  setDateMode("day");
+                  setSelectedDate(shiftYmdDate(selectedDate, 1));
+                }}
+                aria-label={locale === "fr" ? "Jour suivant" : "Next day"}
+                title={locale === "fr" ? "Jour suivant" : "Next day"}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-[#0F284E] transition-colors cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setTypeFilter("bookings");
+                setSelectedDate(dateAnchors.today);
+                setDateMode("day");
+              }}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                dateMode === "day" &&
+                selectedDate === dateAnchors.today &&
+                typeFilter !== "messages"
+                  ? "bg-[#0F284E] text-white border-[#0F284E]"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-[#0F284E]/40 hover:text-[#0F284E]"
+              }`}
+            >
+              {db.proximity.today}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setTypeFilter("bookings");
+                setDateMode("all");
+              }}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                dateMode === "all" && typeFilter !== "messages"
+                  ? "bg-[#0F284E] text-white border-[#0F284E]"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-[#0F284E]/40 hover:text-[#0F284E]"
+              }`}
+            >
+              {db.filters.allDates}
+            </button>
+          </div>
+
+          {/* Clean Type Switch: Bookings | Contact Messages */}
+          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1 self-start md:self-auto">
+            <button
+              type="button"
+              onClick={() => setTypeFilter("bookings")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                typeFilter !== "messages"
+                  ? "bg-[#0F284E] text-white shadow-2xs"
+                  : "text-slate-600 hover:text-[#0F284E]"
+              }`}
+            >
+              <span>{locale === "fr" ? "Réservations" : "Bookings"}</span>
+              <span
+                className={`rounded-full px-1.5 text-[10px] font-mono font-bold ${
+                  typeFilter !== "messages"
+                    ? "bg-white/20 text-[#FACC15]"
+                    : "bg-white text-slate-600"
+                }`}
+              >
+                {stats.bookingCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTypeFilter("messages")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                typeFilter === "messages"
+                  ? "bg-emerald-700 text-white shadow-2xs"
+                  : "text-slate-600 hover:text-emerald-800"
+              }`}
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>{locale === "fr" ? "Messages" : "Messages"}</span>
+              <span
+                className={`rounded-full px-1.5 text-[10px] font-mono font-bold ${
+                  typeFilter === "messages"
+                    ? "bg-white/20 text-white"
+                    : "bg-white text-slate-600"
+                }`}
+              >
+                {stats.messageCount}
+              </span>
+            </button>
           </div>
         </div>
 
-        {/* Top Row: Search + View Switcher */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {/* Row 2: Search + Collapsible Filters Button + List/Table View Toggle */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
@@ -1258,7 +1299,7 @@ export function AdminBookingsDashboard({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={db.searchPlaceholder}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-9 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0F284E] focus:outline-none focus:ring-2 focus:ring-[#0F284E]/10 transition-all"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-9 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#0F284E] focus:outline-none focus:ring-2 focus:ring-[#0F284E]/10 transition-all"
             />
             {searchQuery && (
               <button
@@ -1272,213 +1313,134 @@ export function AdminBookingsDashboard({
             )}
           </div>
 
-          <div
-            className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1 shrink-0"
-            role="tablist"
-            aria-label="Booking view modes"
-          >
-            {(
-              [
-                { id: "cards", label: db.views.cards, Icon: LayoutGrid },
-                { id: "table", label: db.views.table, Icon: List },
-                { id: "kanban", label: db.views.kanban, Icon: Columns3 },
-                { id: "schedule", label: db.views.schedule, Icon: CalendarDays },
-              ] as const
-            ).map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={viewMode === id}
-                onClick={() => setViewMode(id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                  viewMode === id
-                    ? "bg-[#0F284E] text-white shadow-xs"
-                    : "text-slate-600 hover:text-[#0F284E]"
-                }`}
-              >
-                <Icon
-                  className={`h-3.5 w-3.5 ${
-                    viewMode === id ? "text-[#FACC15]" : "text-slate-400"
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedFilters((v) => !v)}
+              aria-expanded={showAdvancedFilters}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                showAdvancedFilters || advancedFilterCount > 0
+                  ? "border-[#0F284E] bg-[#0F284E]/8 text-[#0F284E]"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>{locale === "fr" ? "Filtres" : "Filters"}</span>
+              {advancedFilterCount > 0 && (
+                <span className="rounded-full bg-[#0F284E] px-1.5 text-[10px] font-mono font-bold text-[#FACC15]">
+                  {advancedFilterCount}
+                </span>
+              )}
+            </button>
+
+            <div
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+              role="tablist"
+              aria-label="Booking view modes"
+            >
+              {(
+                [
+                  { id: "cards", label: db.views.cards, Icon: LayoutGrid },
+                  { id: "table", label: db.views.table, Icon: List },
+                ] as const
+              ).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === id}
+                  onClick={() => setViewMode(id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                    viewMode === id
+                      ? "bg-[#0F284E] text-white shadow-xs"
+                      : "text-slate-600 hover:text-[#0F284E]"
                   }`}
-                />
-                <span>{label}</span>
-              </button>
-            ))}
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 ${
+                      viewMode === id ? "text-[#FACC15]" : "text-slate-400"
+                    }`}
+                  />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* One-Click Status Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {statusTabs.map((tab) => {
-            const active = statusFilter.toLowerCase() === tab.value.toLowerCase();
-            return (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => setStatusFilter(tab.value)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
-                  active
-                    ? "bg-[#0F284E] text-white border-[#0F284E] shadow-2xs"
-                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold ${
-                    active
-                      ? "bg-white/20 text-[#FACC15]"
-                      : "bg-white text-slate-500"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Collapsible Advanced Filters Drawer (Hidden by default) */}
+        {showAdvancedFilters && (
+          <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100 text-xs">
+            <select
+              aria-label={db.filters.statusLabel}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+            >
+              <option value="all">{db.filters.allStatuses}</option>
+              <option value="New">{db.statuses.New}</option>
+              <option value="Contacted">{db.statuses.Contacted}</option>
+              <option value="Quoted">{db.statuses.Quoted}</option>
+              <option value="Confirmed">{db.statuses.Confirmed}</option>
+              <option value="Completed">{db.statuses.Completed}</option>
+              <option value="Cancelled">{db.statuses.Cancelled}</option>
+            </select>
 
-        {/* One-Click Service Quick-Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pt-1 border-t border-slate-100 pb-0.5">
-          {[
-            { value: "all", label: db.filters.allServices, count: stats.total },
-            {
-              value: "car-rental",
-              label: db.filters.serviceOptions.carRental,
-              count: stats.serviceCounts["car-rental"] || 0,
-            },
-            {
-              value: "airport-transfer",
-              label: db.filters.serviceOptions.airportTransfer,
-              count: stats.serviceCounts["airport-transfer"] || 0,
-            },
-            {
-              value: "chauffeur-service",
-              label: db.filters.serviceOptions.chauffeurService,
-              count: stats.serviceCounts["chauffeur-service"] || 0,
-            },
-            {
-              value: "apartments",
-              label: db.filters.serviceOptions.apartments,
-              count: stats.serviceCounts["apartments"] || 0,
-            },
-            {
-              value: "wedding-event",
-              label: db.filters.serviceOptions.weddingEvent,
-              count: stats.serviceCounts["wedding-event"] || 0,
-            },
-            {
-              value: "group-transport",
-              label: db.filters.serviceOptions.groupTransport,
-              count: stats.serviceCounts["group-transport"] || 0,
-            },
-            {
-              value: "corporate-transport",
-              label: db.filters.serviceOptions.corporateTransport,
-              count: stats.serviceCounts["corporate-transport"] || 0,
-            },
-          ].map((pill) => {
-            const active = serviceFilter === pill.value;
-            const meta =
-              pill.value !== "all" ? getAdminServiceMeta(pill.value) : null;
-            const PillIcon = meta?.Icon;
-            const inactiveAccent =
-              pill.value === "chauffeur-service"
-                ? "bg-emerald-50/70 text-emerald-800 border-emerald-200 hover:bg-emerald-100/70"
-                : pill.value === "apartments"
-                  ? "bg-amber-50/70 text-amber-900 border-amber-200 hover:bg-amber-100/70"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900";
-            return (
-              <button
-                key={pill.value}
-                type="button"
-                onClick={() => setServiceFilter(pill.value)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${
-                  active
-                    ? "bg-[#0F284E] text-white border-[#0F284E] shadow-2xs"
-                    : inactiveAccent
-                }`}
-              >
-                {PillIcon && (
-                  <PillIcon
-                    className={`h-3 w-3 shrink-0 ${
-                      active ? "text-[#FACC15]" : meta?.iconColorClass
-                    }`}
-                  />
-                )}
-                <span>{pill.label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold ${
-                    active
-                      ? "bg-white/20 text-[#FACC15]"
-                      : "bg-slate-100 text-slate-600"
-                  }`}
-                >
-                  {pill.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+            <select
+              aria-label={db.filters.serviceLabel}
+              value={serviceFilter}
+              onChange={(e) => setServiceFilter(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+            >
+              <option value="all">{db.filters.allServices}</option>
+              <option value="car-rental">
+                {db.filters.serviceOptions.carRental}
+              </option>
+              <option value="airport-transfer">
+                {db.filters.serviceOptions.airportTransfer}
+              </option>
+              <option value="wedding-event">
+                {db.filters.serviceOptions.weddingEvent}
+              </option>
+              <option value="group-transport">
+                {db.filters.serviceOptions.groupTransport}
+              </option>
+              <option value="corporate-transport">
+                {db.filters.serviceOptions.corporateTransport}
+              </option>
+              <option value="chauffeur-service">
+                {db.filters.serviceOptions.chauffeurService}
+              </option>
+              <option value="apartments">
+                {db.filters.serviceOptions.apartments}
+              </option>
+            </select>
 
-        {/* Secondary Filter Controls */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-2.5 border-t border-slate-100 text-xs">
-          <select
-            aria-label={db.filters.serviceLabel}
-            value={serviceFilter}
-            onChange={(e) => setServiceFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
-          >
-            <option value="all">{db.filters.allServices}</option>
-            <option value="car-rental">
-              {db.filters.serviceOptions.carRental}
-            </option>
-            <option value="airport-transfer">
-              {db.filters.serviceOptions.airportTransfer}
-            </option>
-            <option value="wedding-event">
-              {db.filters.serviceOptions.weddingEvent}
-            </option>
-            <option value="group-transport">
-              {db.filters.serviceOptions.groupTransport}
-            </option>
-            <option value="corporate-transport">
-              {db.filters.serviceOptions.corporateTransport}
-            </option>
-            <option value="chauffeur-service">
-              {db.filters.serviceOptions.chauffeurService}
-            </option>
-            <option value="apartments">
-              {db.filters.serviceOptions.apartments}
-            </option>
-          </select>
+            <select
+              aria-label={db.filters.vehicleLabel}
+              value={assignmentFilter}
+              onChange={(e) => setAssignmentFilter(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+            >
+              <option value="all">{db.filters.allAllocations}</option>
+              <option value="assigned">{db.filters.assignedVehicles}</option>
+              <option value="unassigned">
+                {db.filters.needsVehicleAssigned}
+              </option>
+            </select>
 
-          <select
-            aria-label={db.filters.vehicleLabel}
-            value={assignmentFilter}
-            onChange={(e) => setAssignmentFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
-          >
-            <option value="all">{db.filters.allAllocations}</option>
-            <option value="assigned">{db.filters.assignedVehicles}</option>
-            <option value="unassigned">
-              {db.filters.needsVehicleAssigned}
-            </option>
-          </select>
+            <select
+              aria-label={db.filters.sortLabel}
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortBy)}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none ml-auto"
+            >
+              <option value="pickupAsc">{db.filters.pickupAsc}</option>
+              <option value="pickupDesc">{db.filters.pickupDesc}</option>
+              <option value="createdDesc">{db.filters.createdDesc}</option>
+              <option value="passengers">{db.filters.passengersDesc}</option>
+            </select>
 
-          <select
-            aria-label={db.filters.timeframeLabel}
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
-          >
-            <option value="all">{db.filters.allDates}</option>
-            <option value="today">{db.filters.todaysPickups}</option>
-            <option value="upcoming7">{db.filters.upcoming7Days}</option>
-            <option value="past">{db.filters.pastPickups}</option>
-          </select>
-
-          <div className="flex items-center gap-2 ml-auto">
             {hasActiveFilters && (
               <button
                 type="button"
@@ -1489,24 +1451,12 @@ export function AdminBookingsDashboard({
                 <span>{db.filters.resetFilters}</span>
               </button>
             )}
-
-            <select
-              aria-label={db.filters.sortLabel}
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortBy)}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:bg-white focus:border-[#0F284E] focus:outline-none"
-            >
-              <option value="createdDesc">{db.filters.createdDesc}</option>
-              <option value="pickupAsc">{db.filters.pickupAsc}</option>
-              <option value="pickupDesc">{db.filters.pickupDesc}</option>
-              <option value="passengers">{db.filters.passengersDesc}</option>
-            </select>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Results counter */}
-      <div className="flex items-center justify-between text-xs text-slate-500 px-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-0.5">
         <span>
           {db.showingCardsBefore}{" "}
           <strong className="text-[#0F284E] font-bold">
@@ -1515,6 +1465,13 @@ export function AdminBookingsDashboard({
           {filteredEnquiries.length === 1
             ? db.showingCardSingular
             : db.showingCardPlural}
+          {typeFilter === "messages"
+            ? ` · ${locale === "fr" ? "Messages contact" : "Contact Messages"}`
+            : searchQuery.trim()
+              ? ` · ${locale === "fr" ? "Recherche sur toutes les dates" : "Searching all dates"}`
+              : dateMode === "day"
+                ? ` · ${formattedSelectedDate}`
+                : ` · ${db.filters.allDates}`}
         </span>
       </div>
 
@@ -2263,307 +2220,6 @@ export function AdminBookingsDashboard({
                 </tbody>
               </table>
             </div>
-          </div>
-        ))}
-
-      {/* VIEW 3: PIPELINE KANBAN */}
-      {viewMode === "kanban" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-start">
-          {kanbanColumns.map((col) => {
-            const columnItems = filteredEnquiries.filter(
-              (e) => e.status === col.status
-            );
-
-            return (
-              <div
-                key={col.status}
-                className={`rounded-2xl border border-slate-200 border-t-4 ${col.border} bg-slate-50/80 p-3 space-y-3 min-h-[420px] flex flex-col`}
-              >
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2 font-bold text-xs text-slate-800">
-                    <span className={`h-2 w-2 rounded-full ${col.dot}`} />
-                    <span>{col.title}</span>
-                  </div>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-mono font-bold text-[#0F284E] border border-slate-200">
-                    {columnItems.length}
-                  </span>
-                </div>
-
-                <div className="space-y-2.5 flex-1">
-                  {columnItems.map((enq) => {
-                    const displayVehicle = getDisplayVehicleName(
-                      enq.assignedVehicleName
-                    );
-                    return (
-                      <div
-                        key={enq.id}
-                        className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs hover:shadow-sm transition-all space-y-2.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <Link
-                            href={`/admin/enquiries/${enq.id}`}
-                            className="font-mono font-bold text-[11px] text-[#0F284E] hover:underline truncate"
-                          >
-                            {enq.referenceCode}
-                          </Link>
-                          {getProximityBadge(enq.pickupDate)}
-                        </div>
-
-                        <div>
-                          <strong className="text-slate-900 block truncate">
-                            {enq.customerName}
-                          </strong>
-                          <span className="text-[11px] font-mono text-slate-500">
-                            {enq.customerPhone}
-                          </span>
-                        </div>
-
-                        <div className="rounded-lg bg-slate-50 border border-slate-100 p-2 space-y-1 text-[11px] text-slate-600">
-                          <div className="flex items-center gap-1.5 font-mono font-semibold text-[#0F284E]">
-                            <Calendar className="h-3 w-3 text-amber-500 shrink-0" />
-                            <span>
-                              {enq.pickupDate} {enq.pickupTime}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 truncate">
-                            <MapPin className="h-3 w-3 text-emerald-600 shrink-0" />
-                            <span className="truncate">
-                              {enq.pickupLocation}
-                            </span>
-                          </div>
-                        </div>
-
-                        {displayVehicle ? (
-                          <div className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 truncate">
-                            {displayVehicle}
-                          </div>
-                        ) : enq.serviceType === "apartments" ? (
-                          <button
-                            type="button"
-                            onClick={() => openAssignModal(enq)}
-                            className="w-full rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100 py-1 text-[11px] font-semibold text-amber-900 cursor-pointer"
-                          >
-                            {locale === "fr"
-                              ? "Trajet / Chauffeur"
-                              : "Add Ride / Driver"}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openAssignModal(enq)}
-                            className="w-full rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 py-1 text-[11px] font-bold text-amber-900 cursor-pointer"
-                          >
-                            {db.card.assignFleet}
-                          </button>
-                        )}
-
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                          <select
-                            aria-label="Move stage"
-                            disabled={updatingStatusId === enq.id}
-                            value={enq.status}
-                            onChange={(e) =>
-                              handleQuickStatusChange(
-                                enq.id,
-                                e.target.value as EnquiryRecord["status"]
-                              )
-                            }
-                            className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-1 text-[10px] font-bold text-[#0F284E] focus:outline-none max-w-[105px]"
-                          >
-                            <option value="New">{db.statuses.New}</option>
-                            <option value="Contacted">
-                              {db.statuses.Contacted}
-                            </option>
-                            <option value="Quoted">{db.statuses.Quoted}</option>
-                            <option value="Confirmed">
-                              {db.statuses.Confirmed}
-                            </option>
-                            <option value="Completed">
-                              {db.statuses.Completed}
-                            </option>
-                            <option value="Cancelled">
-                              {db.statuses.Cancelled}
-                            </option>
-                          </select>
-
-                          <Link
-                            href={`/admin/enquiries/${enq.id}`}
-                            className="text-[11px] text-[#0F284E] hover:underline font-bold shrink-0"
-                          >
-                            {db.kanban.manageArrow}
-                          </Link>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {columnItems.length === 0 && (
-                    <div className="py-10 text-center text-xs text-slate-400">
-                      {db.kanban.emptyStage}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* VIEW 4: SCHEDULE / AGENDA */}
-      {viewMode === "schedule" &&
-        (scheduleGroups.length === 0 ? (
-          renderEmptyState()
-        ) : (
-          <div className="space-y-5">
-            {scheduleGroups.map((group) => (
-              <div
-                key={group.title}
-                className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden"
-              >
-                <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full ${group.accent}`}
-                    />
-                    <div>
-                      <h3 className="font-display text-base font-bold text-[#0F284E]">
-                        {group.title}
-                      </h3>
-                      <p className="text-xs text-slate-500">{group.subtitle}</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-[#0F284E] text-white font-mono text-xs px-3 py-1 font-bold">
-                    {group.items.length}
-                    {db.schedule.pickupsSuffix}
-                  </span>
-                </div>
-
-                <div className="divide-y divide-slate-100">
-                  {group.items.map((enq) => {
-                    const badge = getStatusBadge(enq.status);
-                    const displayAssignedVehicle = getDisplayVehicleName(
-                      enq.assignedVehicleName
-                    );
-                    return (
-                      <div
-                        key={enq.id}
-                        className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
-                      >
-                        <div className="flex items-start gap-4 min-w-0">
-                          <div className="rounded-xl bg-[#0F284E] text-white px-3 py-2 text-center shrink-0 min-w-[78px]">
-                            <span className="text-[10px] uppercase font-bold tracking-wider text-[#FACC15] block">
-                              {db.kigaliShort}
-                            </span>
-                            <span className="font-mono text-base font-extrabold">
-                              {enq.pickupTime}
-                            </span>
-                          </div>
-
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono font-bold text-xs text-[#0F284E]">
-                                {enq.referenceCode}
-                              </span>
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${badge.bg}`}
-                              >
-                                {badge.label}
-                              </span>
-                              <AdminServiceBadge
-                                serviceType={enq.serviceType}
-                                label={getServiceName(enq.serviceType)}
-                                size="xs"
-                              />
-                            </div>
-
-                            <div className="text-xs font-semibold text-slate-900">
-                              {enq.customerName} &bull;{" "}
-                              <span className="font-mono text-slate-600">
-                                {enq.customerPhone}
-                              </span>{" "}
-                              ({enq.passengerCount}{" "}
-                              {enq.passengerCount === 1
-                                ? db.card.paxSingular
-                                : db.card.paxPlural}
-                              )
-                            </div>
-
-                            <div className="text-xs text-slate-600 flex flex-wrap items-center gap-1.5">
-                              <span>
-                                {db.schedule.pickupPrefix}
-                                <strong className="text-slate-900">
-                                  {enq.pickupLocation}
-                                </strong>
-                              </span>
-                              {enq.dropoffLocation && (
-                                <span>
-                                  &rarr; {db.schedule.destinationPrefix}
-                                  <strong className="text-slate-900">
-                                    {enq.dropoffLocation}
-                                  </strong>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                          {displayAssignedVehicle ? (
-                            <button
-                              type="button"
-                              onClick={() => openAssignModal(enq)}
-                              className="text-right text-xs rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 hover:bg-emerald-100 cursor-pointer"
-                            >
-                              <span className="text-[10px] uppercase text-emerald-700 font-bold block">
-                                {db.schedule.vehicleLabel}
-                              </span>
-                              <strong className="text-slate-900">
-                                {displayAssignedVehicle}
-                              </strong>
-                            </button>
-                          ) : enq.serviceType === "apartments" ? (
-                            <button
-                              type="button"
-                              onClick={() => openAssignModal(enq)}
-                              className="rounded-xl bg-amber-50/70 text-amber-900 border border-amber-200 px-3 py-2 text-xs font-semibold hover:bg-amber-100 cursor-pointer"
-                            >
-                              {locale === "fr"
-                                ? "Trajet / Chauffeur"
-                                : "Add Ride / Driver"}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => openAssignModal(enq)}
-                              className="rounded-xl bg-amber-50 text-amber-900 border border-amber-300 px-3 py-2 text-xs font-bold hover:bg-amber-100 cursor-pointer"
-                            >
-                              {stripLeadingPlus(db.table.assignVehicleBtn)}
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            disabled={loadingInvoiceId === enq.id}
-                            onClick={() => handleOpenInvoiceForBooking(enq.id)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:border-[#0F284E] px-3 py-2 text-xs font-semibold text-[#0F284E] cursor-pointer"
-                          >
-                            <Receipt className="h-3.5 w-3.5 text-amber-500" />
-                            <span>{locale === "fr" ? "Facture" : "Invoice"}</span>
-                          </button>
-
-                          <Link
-                            href={`/admin/enquiries/${enq.id}`}
-                            className="rounded-xl bg-[#0F284E] text-white px-3.5 py-2 text-xs font-semibold hover:bg-[#1A3E72]"
-                          >
-                            {db.schedule.viewDetails}
-                          </Link>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
           </div>
         ))}
 

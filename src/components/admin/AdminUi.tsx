@@ -322,6 +322,46 @@ export function getSafeDayDiff(targetYmd: string, baseYmd: string): number | nul
   return Math.round((targetMs - baseMs) / 86400000);
 }
 
+export function shiftYmdDate(ymd: string, deltaDays: number): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd;
+  const ms = Date.parse(`${ymd}T00:00:00Z`);
+  if (Number.isNaN(ms)) return ymd;
+  return new Date(ms + deltaDays * 86400000).toISOString().slice(0, 10);
+}
+
+export function formatHumanYmd(
+  ymd: string,
+  locale: "en" | "fr",
+  anchors: { today: string; tomorrow: string }
+): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd;
+  const ms = Date.parse(`${ymd}T00:00:00Z`);
+  if (Number.isNaN(ms)) return ymd;
+
+  const formatted = new Intl.DateTimeFormat(
+    locale === "fr" ? "fr-FR" : "en-US",
+    {
+      timeZone: "UTC",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }
+  ).format(new Date(ms));
+
+  const diff = getSafeDayDiff(ymd, anchors.today);
+  if (diff === 0) {
+    return `${locale === "fr" ? "Aujourd’hui" : "Today"} · ${formatted}`;
+  }
+  if (diff === -1) {
+    return `${locale === "fr" ? "Hier" : "Yesterday"} · ${formatted}`;
+  }
+  if (diff === 1) {
+    return `${locale === "fr" ? "Demain" : "Tomorrow"} · ${formatted}`;
+  }
+  return formatted;
+}
+
 export async function copyTextSafely(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {
