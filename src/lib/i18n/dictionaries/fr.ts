@@ -959,6 +959,14 @@ export const fr: Dictionary = {
       transportServiceLabel: "Service de transport *",
       preferredVehicleLabel: "Véhicule souhaité",
       noPreferenceOption: "Aucune préférence — Meilleure recommandation",
+      driverOptionLabel: "Option chauffeur",
+      withDriver: "Avec chauffeur",
+      withDriverDesc: "Chauffeur local vérifié inclus",
+      selfDrive: "Sans chauffeur",
+      selfDriveDesc: "Conduisez vous-même",
+      vehicleCountLabel: "Nombre de véhicules",
+      carSingular: "Véhicule",
+      carPlural: "Véhicules",
       section02Title: "Itinéraire, dates & passagers",
       pickupLocationLabel: "Lieu de prise en charge *",
       pickupLocationPlaceholder:
@@ -1024,6 +1032,8 @@ export const fr: Dictionary = {
       summaryLabels: {
         service: "Service",
         vehicle: "Véhicule",
+        cars: "Véhicules",
+        driver: "Chauffeur",
         route: "Trajet",
         pickup: "Départ",
         return: "Retour",
@@ -1200,6 +1210,24 @@ export const fr: Dictionary = {
   },
 
   emails: {
+    bookingSubjectTag: "[RÉSERVATION]",
+    contactSubjectTag: "[MESSAGE CONTACT]",
+    contactStaffHeader: "Nouveau message de contact",
+    contactCustomerSubjectPrefix:
+      "Nous avons bien reçu votre message — Travel Rwanda [",
+    contactCustomerHeadline:
+      "Message reçu. Notre équipe vous répondra rapidement.",
+    contactCustomerBodyPrefix:
+      "Merci d’avoir contacté Travel Rwanda. Nous avons bien reçu votre message sous la référence ",
+    contactTopicLabel: "Sujet :",
+    contactMessageLabel: "Message :",
+    vehicleLabel: "Véhicule souhaité :",
+    vehicleCountLabel: "Nombre de véhicules :",
+    driverOptionLabel: "Option chauffeur :",
+    withDriverValue: "Avec chauffeur",
+    selfDriveValue: "Sans chauffeur",
+    dropoffLocationLabel: "Destination :",
+    flightNumberLabel: "Numéro de vol :",
     staffSubjectPrefix: "[Travel Rwanda] Nouvelle demande : ",
     staffNewEnquiryHeader: "Nouvelle demande de réservation reçue",
     staffReferenceLabel: "Référence :",

@@ -27,6 +27,17 @@ export function createEnquirySchema(locale: Locale = DEFAULT_LOCALE) {
       .string({ error: m.invalidText })
       .optional()
       .nullable(),
+    driverOption: z
+      .enum(["with-driver", "self-drive"], { error: m.invalidText })
+      .optional()
+      .nullable(),
+    vehicleCount: z
+      .number({ error: m.passengerInteger })
+      .int(m.passengerInteger)
+      .min(1, m.passengerMin)
+      .max(50, m.passengerMax)
+      .optional()
+      .nullable(),
 
     // Journey Common
     pickupLocation: z

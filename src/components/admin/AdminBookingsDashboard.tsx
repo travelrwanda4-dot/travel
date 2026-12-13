@@ -8,6 +8,7 @@ import {
   Vehicle,
   ServiceItem,
   InvoiceRecord,
+  isContactMessageEnquiry,
 } from "@/lib/seed-data";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { getServiceLabelBySlug } from "@/lib/i18n";
@@ -52,6 +53,7 @@ import {
   Inbox,
   RotateCcw,
   ChevronDown,
+  Mail,
 } from "lucide-react";
 
 interface Props {
@@ -64,6 +66,7 @@ interface Props {
 }
 
 type ViewMode = "cards" | "table" | "kanban" | "schedule";
+type TypeFilter = "all" | "bookings" | "messages";
 type SortBy = "pickupAsc" | "pickupDesc" | "createdDesc" | "passengers";
 
 const CUSTOM_VEHICLE_SENTINEL = "__custom__";
@@ -108,6 +111,7 @@ function filterAndSortEnquiries(params: {
   enquiries: EnquiryRecord[];
   vehicles: Vehicle[];
   locale: "en" | "fr";
+  typeFilter: TypeFilter;
   searchQuery: string;
   statusFilter: string;
   serviceFilter: string;
@@ -121,6 +125,7 @@ function filterAndSortEnquiries(params: {
     enquiries,
     vehicles,
     locale,
+    typeFilter,
     searchQuery,
     statusFilter,
     serviceFilter,
@@ -139,6 +144,12 @@ function filterAndSortEnquiries(params: {
 
   let result = [...enquiries];
 
+  if (typeFilter === "bookings") {
+    result = result.filter((e) => !isContactMessageEnquiry(e));
+  } else if (typeFilter === "messages") {
+    result = result.filter((e) => isContactMessageEnquiry(e));
+  }
+
   if (searchQuery.trim()) {
     const q = searchQuery.toLowerCase().trim();
     result = result.filter((e) => {
@@ -146,6 +157,14 @@ function filterAndSortEnquiries(params: {
       const flight =
         typeof e.serviceSpecificData?.flightNumber === "string"
           ? e.serviceSpecificData.flightNumber
+          : "";
+      const topic =
+        typeof e.serviceSpecificData?.topic === "string"
+          ? e.serviceSpecificData.topic
+          : "";
+      const message =
+        typeof e.serviceSpecificData?.message === "string"
+          ? e.serviceSpecificData.message
           : "";
       return (
         e.referenceCode.toLowerCase().includes(q) ||
@@ -158,7 +177,9 @@ function filterAndSortEnquiries(params: {
           e.assignedVehicleName.toLowerCase().includes(q)) ||
         (localizedVehicleName &&
           localizedVehicleName.toLowerCase().includes(q)) ||
-        (flight && flight.toLowerCase().includes(q))
+        (flight && flight.toLowerCase().includes(q)) ||
+        (topic && topic.toLowerCase().includes(q)) ||
+        (message && message.toLowerCase().includes(q))
       );
     });
   }
@@ -180,6 +201,7 @@ function filterAndSortEnquiries(params: {
   } else if (assignmentFilter === "unassigned") {
     result = result.filter(
       (e) =>
+        !isContactMessageEnquiry(e) &&
         !e.assignedVehicleName &&
         e.serviceType !== "apartments" &&
         e.status !== "Cancelled" &&
@@ -271,6 +293,7 @@ export function AdminBookingsDashboard({
   }, [locale]);
 
   // Filters & Search
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [searchQuery, setSearchQuery] = useState(initialSearch || "");
   const [statusFilter, setStatusFilter] = useState<string>(
     initialStatus || "all"
@@ -400,6 +423,7 @@ export function AdminBookingsDashboard({
   };
 
   const resetAllFilters = () => {
+    setTypeFilter("all");
     setStatusFilter("all");
     setServiceFilter("all");
     setAssignmentFilter("all");
@@ -408,6 +432,7 @@ export function AdminBookingsDashboard({
   };
 
   const hasActiveFilters =
+    typeFilter !== "all" ||
     statusFilter !== "all" ||
     serviceFilter !== "all" ||
     assignmentFilter !== "all" ||
@@ -708,6 +733,7 @@ export function AdminBookingsDashboard({
         enquiries,
         vehicles,
         locale,
+        typeFilter,
         searchQuery,
         statusFilter,
         serviceFilter,
@@ -721,6 +747,7 @@ export function AdminBookingsDashboard({
       enquiries,
       vehicles,
       locale,
+      typeFilter,
       searchQuery,
       statusFilter,
       serviceFilter,
@@ -765,6 +792,10 @@ export function AdminBookingsDashboard({
   const stats = useMemo(() => {
     const { today } = dateAnchors;
     const total = enquiries.length;
+    const messageCount = enquiries.filter((e) =>
+      isContactMessageEnquiry(e)
+    ).length;
+    const bookingCount = total - messageCount;
     const newCount = enquiries.filter((e) => e.status === "New").length;
     const contactedCount = enquiries.filter(
       (e) => e.status === "Contacted"
@@ -782,6 +813,7 @@ export function AdminBookingsDashboard({
 
     const unassignedActive = enquiries.filter(
       (e) =>
+        !isContactMessageEnquiry(e) &&
         !e.assignedVehicleName &&
         e.serviceType !== "apartments" &&
         e.status !== "Cancelled" &&
@@ -789,7 +821,10 @@ export function AdminBookingsDashboard({
     ).length;
 
     const todayPickups = enquiries.filter(
-      (e) => e.pickupDate === today && e.status !== "Cancelled"
+      (e) =>
+        !isContactMessageEnquiry(e) &&
+        e.pickupDate === today &&
+        e.status !== "Cancelled"
     ).length;
 
     const serviceCounts: Record<string, number> = {};
@@ -799,6 +834,8 @@ export function AdminBookingsDashboard({
 
     return {
       total,
+      bookingCount,
+      messageCount,
       newCount,
       contactedCount,
       quotedCount,
@@ -1157,8 +1194,61 @@ export function AdminBookingsDashboard({
         </button>
       </div>
 
-      {/* SEARCH, STATUS PILLS & VIEW SWITCHER */}
+      {/* SEARCH, TYPE FILTER, STATUS PILLS & VIEW SWITCHER */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3.5">
+        {/* Type Switcher (All | Bookings | Contact Messages) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1">
+            {(
+              [
+                {
+                  id: "all",
+                  label: locale === "fr" ? "Tout" : "All",
+                  count: stats.total,
+                },
+                {
+                  id: "bookings",
+                  label: locale === "fr" ? "Réservations" : "Bookings",
+                  count: stats.bookingCount,
+                },
+                {
+                  id: "messages",
+                  label:
+                    locale === "fr" ? "Messages contact" : "Contact Messages",
+                  count: stats.messageCount,
+                },
+              ] as const
+            ).map((t) => {
+              const active = typeFilter === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTypeFilter(t.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                    active
+                      ? t.id === "messages"
+                        ? "bg-emerald-700 text-white shadow-2xs"
+                        : "bg-[#0F284E] text-white shadow-2xs"
+                      : "text-slate-600 hover:text-[#0F284E]"
+                  }`}
+                >
+                  <span>{t.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-white text-slate-600"
+                    }`}
+                  >
+                    {t.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Top Row: Search + View Switcher */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1">
@@ -1436,6 +1526,7 @@ export function AdminBookingsDashboard({
           <div className="space-y-2">
             {filteredEnquiries.map((enq) => {
               const badge = getStatusBadge(enq.status);
+              const isContactMsg = isContactMessageEnquiry(enq);
               const cleanPhone = enq.customerPhone.replace(/[^0-9]/g, "");
               const waText = `${db.whatsappBookingGreeting}${enq.customerName}${db.whatsappBookingMid}${enq.referenceCode}]:`;
               const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
@@ -1451,6 +1542,23 @@ export function AdminBookingsDashboard({
               const isExpanded = Boolean(expandedCards[enq.id]);
               const serviceMeta = getAdminServiceMeta(enq.serviceType);
               const serviceLabel = getServiceName(enq.serviceType);
+              const driverOpt = enq.serviceSpecificData?.driverOption;
+              const carCount =
+                typeof enq.serviceSpecificData?.vehicleCount === "number"
+                  ? enq.serviceSpecificData.vehicleCount
+                  : 1;
+              const contactTopic =
+                typeof enq.serviceSpecificData?.topic === "string" &&
+                enq.serviceSpecificData.topic.trim()
+                  ? enq.serviceSpecificData.topic.trim()
+                  : enq.serviceType;
+              const contactMessageBody =
+                typeof enq.serviceSpecificData?.message === "string" &&
+                enq.serviceSpecificData.message.trim()
+                  ? enq.serviceSpecificData.message.trim()
+                  : (enq.customerNotes || "")
+                      .replace(/^\[Webform Message[^\]]*\]\s*\n?/i, "")
+                      .trim();
 
               return (
                 <div
@@ -1463,13 +1571,27 @@ export function AdminBookingsDashboard({
                 >
                   {/* Primary 1-Line Compact Row */}
                   <div className="px-3.5 py-2.5 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-                    {/* Left: Service Icon + Customer + Ref + Service Pill */}
+                    {/* Left: Service/Message Icon + Customer + Ref + Badge */}
                     <div className="flex items-center gap-3 min-w-0 xl:w-[34%] shrink-0">
                       <div
-                        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${serviceMeta.iconBoxClass}`}
-                        title={serviceLabel}
+                        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                          isContactMsg
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : serviceMeta.iconBoxClass
+                        }`}
+                        title={
+                          isContactMsg
+                            ? locale === "fr"
+                              ? "Message contact"
+                              : "Contact Message"
+                            : serviceLabel
+                        }
                       >
-                        {getServiceIcon(enq.serviceType)}
+                        {isContactMsg ? (
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                        ) : (
+                          getServiceIcon(enq.serviceType)
+                        )}
                         <span
                           className={`absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full ring-2 ring-white ${badge.dot}`}
                         />
@@ -1483,22 +1605,32 @@ export function AdminBookingsDashboard({
                           >
                             {enq.customerName}
                           </Link>
-                          <AdminServiceBadge
-                            serviceType={enq.serviceType}
-                            label={serviceLabel}
-                            size="xs"
-                            className="hidden sm:inline-flex shrink-0"
-                          />
+                          {isContactMsg ? (
+                            <span className="hidden sm:inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 shrink-0">
+                              {locale === "fr" ? "Message" : "Message"}
+                            </span>
+                          ) : (
+                            <AdminServiceBadge
+                              serviceType={enq.serviceType}
+                              label={serviceLabel}
+                              size="xs"
+                              className="hidden sm:inline-flex shrink-0"
+                            />
+                          )}
                         </div>
                         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
                           <span className="font-mono">{enq.customerPhone}</span>
-                          <span>&bull;</span>
-                          <span>
-                            {enq.passengerCount}{" "}
-                            {enq.passengerCount === 1
-                              ? db.card.paxSingular
-                              : db.card.paxPlural}
-                          </span>
+                          {!isContactMsg && (
+                            <>
+                              <span>&bull;</span>
+                              <span>
+                                {enq.passengerCount}{" "}
+                                {enq.passengerCount === 1
+                                  ? db.card.paxSingular
+                                  : db.card.paxPlural}
+                              </span>
+                            </>
+                          )}
                           <span className="font-mono text-[10px] text-slate-400">
                             &bull; {enq.referenceCode}
                           </span>
@@ -1506,37 +1638,72 @@ export function AdminBookingsDashboard({
                       </div>
                     </div>
 
-                    {/* Middle: Date/Time + Route */}
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 min-w-0 flex-1 text-xs">
-                      <div className="inline-flex items-center gap-1.5 shrink-0">
-                        <span className="font-mono font-semibold text-[#0F284E] text-[12px]">
-                          {enq.pickupDate}
+                    {/* Middle: Message Topic+Preview OR Date/Time+Route+Rental Tags */}
+                    {isContactMsg ? (
+                      <div className="flex items-center gap-2 min-w-0 flex-1 text-xs">
+                        <span className="rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700 shrink-0 max-w-[180px] truncate">
+                          {contactTopic}
                         </span>
-                        <span className="font-mono text-[11px] text-slate-500">
-                          {enq.pickupTime}
+                        <span className="text-[11px] text-slate-500 truncate">
+                          {contactMessageBody}
                         </span>
-                        {getProximityBadge(enq.pickupDate)}
                       </div>
+                    ) : (
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1 text-xs">
+                        <div className="inline-flex items-center gap-1.5 shrink-0">
+                          <span className="font-mono font-semibold text-[#0F284E] text-[12px]">
+                            {enq.pickupDate}
+                          </span>
+                          <span className="font-mono text-[11px] text-slate-500">
+                            {enq.pickupTime}
+                          </span>
+                          {getProximityBadge(enq.pickupDate)}
+                        </div>
 
-                      <div className="flex items-center gap-1 text-[11px] text-slate-600 min-w-0 truncate">
-                        <MapPin className="h-3 w-3 text-emerald-600 shrink-0" />
-                        <span className="truncate font-medium">
-                          {enq.pickupLocation}
-                        </span>
-                        {enq.dropoffLocation && (
-                          <>
-                            <span className="text-slate-400 shrink-0">&rarr;</span>
-                            <span className="truncate text-slate-500">
-                              {enq.dropoffLocation}
-                            </span>
-                          </>
+                        {enq.serviceType !== "apartments" && carCount > 1 && (
+                          <span className="rounded-md bg-[#0F284E]/8 px-1.5 py-0.5 text-[10px] font-bold text-[#0F284E] shrink-0">
+                            {carCount}{" "}
+                            {locale === "fr" ? "véh." : "cars"}
+                          </span>
                         )}
-                      </div>
-                    </div>
 
-                    {/* Right: Vehicle + Status + View More + Manage */}
+                        {enq.serviceType !== "apartments" &&
+                          driverOpt === "self-drive" && (
+                            <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 shrink-0">
+                              {dict.booking.wizard.selfDrive}
+                            </span>
+                          )}
+
+                        <div className="flex items-center gap-1 text-[11px] text-slate-600 min-w-0 truncate">
+                          <MapPin className="h-3 w-3 text-emerald-600 shrink-0" />
+                          <span className="truncate font-medium">
+                            {enq.pickupLocation}
+                          </span>
+                          {enq.dropoffLocation && (
+                            <>
+                              <span className="text-slate-400 shrink-0">
+                                &rarr;
+                              </span>
+                              <span className="truncate text-slate-500">
+                                {enq.dropoffLocation}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Right: Vehicle/Reply + Status + View More + Manage */}
                     <div className="flex flex-wrap sm:flex-nowrap items-center justify-between xl:justify-end gap-1.5 shrink-0">
-                      {displayAssignedVehicle ? (
+                      {isContactMsg ? (
+                        <a
+                          href={`mailto:${enq.customerEmail}?subject=${encodeURIComponent(`Re: ${enq.referenceCode}`)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition-colors whitespace-nowrap"
+                        >
+                          <Mail className="h-3 w-3" />
+                          <span>{locale === "fr" ? "Répondre" : "Reply"}</span>
+                        </a>
+                      ) : displayAssignedVehicle ? (
                         <button
                           type="button"
                           onClick={() => openAssignModal(enq)}
@@ -1630,80 +1797,127 @@ export function AdminBookingsDashboard({
                   {/* Expandable "View more" Detail Drawer */}
                   {isExpanded && (
                     <div className="border-t border-slate-100 bg-slate-50/75 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-w-0">
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {locale === "fr" ? "Service & Vol" : "Service & Details"}
-                          </span>
-                          <span className="font-semibold text-slate-800 block">
-                            {getServiceName(enq.serviceType)}
-                          </span>
-                          {flightNum && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-sky-700 mt-0.5">
-                              <Plane className="h-3 w-3" />
-                              {flightNum}
+                      {isContactMsg ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-w-0">
+                          <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                              {locale === "fr"
+                                ? "Expéditeur & Sujet"
+                                : "Sender & Topic"}
                             </span>
-                          )}
-                          {enq.customerEmail && (
-                            <span className="text-[11px] text-slate-500 block truncate">
-                              {enq.customerEmail}
+                            <span className="font-semibold text-emerald-800 block">
+                              {contactTopic}
                             </span>
-                          )}
+                            {enq.customerEmail && (
+                              <span className="text-[11px] text-slate-600 block truncate">
+                                {enq.customerEmail}
+                              </span>
+                            )}
+                          </div>
+                          <div className="sm:col-span-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                              {locale === "fr" ? "Message" : "Message"}
+                            </span>
+                            <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">
+                              {contactMessageBody || dict.common.notSpecified}
+                            </p>
+                          </div>
                         </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-w-0">
+                          <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                              {locale === "fr"
+                                ? "Service & Options"
+                                : "Service & Rental"}
+                            </span>
+                            <span className="font-semibold text-slate-800 block">
+                              {getServiceName(enq.serviceType)}
+                            </span>
+                            {enq.serviceType !== "apartments" && (
+                              <span className="inline-flex flex-wrap items-center gap-1.5 text-[11px] text-slate-700 mt-0.5">
+                                <span className="font-bold text-[#0F284E]">
+                                  {carCount}{" "}
+                                  {carCount === 1
+                                    ? dict.booking.wizard.carSingular
+                                    : dict.booking.wizard.carPlural}
+                                </span>
+                                <span>&bull;</span>
+                                <span>
+                                  {driverOpt === "self-drive"
+                                    ? dict.booking.wizard.selfDrive
+                                    : dict.booking.wizard.withDriver}
+                                </span>
+                              </span>
+                            )}
+                            {flightNum && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-sky-700 mt-0.5 block">
+                                <Plane className="h-3 w-3 inline" />{" "}
+                                {flightNum}
+                              </span>
+                            )}
+                            {enq.customerEmail && (
+                              <span className="text-[11px] text-slate-500 block truncate">
+                                {enq.customerEmail}
+                              </span>
+                            )}
+                          </div>
 
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {serviceMeta.isApartment
-                              ? locale === "fr"
-                                ? "Séjour & Dates"
-                                : "Stay Location & Dates"
-                              : locale === "fr"
-                                ? "Itinéraire complet"
-                                : "Full Route"}
-                          </span>
-                          <span className="text-slate-700 font-medium block">
-                            {enq.pickupLocation}
-                            {enq.dropoffLocation
-                              ? ` → ${enq.dropoffLocation}`
-                              : ""}
-                          </span>
-                          {enq.returnDate && (
-                            <span className="text-[11px] text-slate-500 font-mono block">
+                          <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                               {serviceMeta.isApartment
                                 ? locale === "fr"
-                                  ? "Check-out : "
-                                  : "Check-out: "
-                                : db.card.returnPrefix}
-                              {enq.returnDate}
-                              {enq.returnTime ? ` ${enq.returnTime}` : ""}
+                                  ? "Séjour & Dates"
+                                  : "Stay Location & Dates"
+                                : locale === "fr"
+                                  ? "Itinéraire complet"
+                                  : "Full Route"}
                             </span>
-                          )}
-                        </div>
+                            <span className="text-slate-700 font-medium block">
+                              {enq.pickupLocation}
+                              {enq.dropoffLocation
+                                ? ` → ${enq.dropoffLocation}`
+                                : ""}
+                            </span>
+                            {enq.returnDate && (
+                              <span className="text-[11px] text-slate-500 font-mono block">
+                                {serviceMeta.isApartment
+                                  ? locale === "fr"
+                                    ? "Check-out : "
+                                    : "Check-out: "
+                                  : db.card.returnPrefix}
+                                {enq.returnDate}
+                                {enq.returnTime ? ` ${enq.returnTime}` : ""}
+                              </span>
+                            )}
+                          </div>
 
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {serviceMeta.isVettedDriver || serviceMeta.isApartment
-                              ? locale === "fr"
-                                ? "Chauffeur vérifié & Tarif"
-                                : "Vetted Driver & Quote"
-                              : locale === "fr"
-                                ? "Chauffeur & Tarif"
-                                : "Driver & Quote"}
-                          </span>
-                          <span className="text-slate-700 block">
-                            {enq.driverName
-                              ? `${enq.driverName}${enq.driverPhone ? ` (${enq.driverPhone})` : ""}`
-                              : locale === "fr"
-                                ? "Aucun chauffeur"
-                                : "No driver assigned"}
-                          </span>
-                          <span className="font-mono font-bold text-emerald-700 block">
-                            {enq.quotedPriceRwf
-                              ? `${enq.quotedPriceRwf.toLocaleString()} RWF`
-                              : dict.common.requestQuote}
-                          </span>
+                          <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                              {serviceMeta.isVettedDriver ||
+                              serviceMeta.isApartment
+                                ? locale === "fr"
+                                  ? "Chauffeur vérifié & Tarif"
+                                  : "Vetted Driver & Quote"
+                                : locale === "fr"
+                                  ? "Chauffeur & Tarif"
+                                  : "Driver & Quote"}
+                            </span>
+                            <span className="text-slate-700 block">
+                              {enq.driverName
+                                ? `${enq.driverName}${enq.driverPhone ? ` (${enq.driverPhone})` : ""}`
+                                : locale === "fr"
+                                  ? "Aucun chauffeur"
+                                  : "No driver assigned"}
+                            </span>
+                            <span className="font-mono font-bold text-emerald-700 block">
+                              {enq.quotedPriceRwf
+                                ? `${enq.quotedPriceRwf.toLocaleString()} RWF`
+                                : dict.common.requestQuote}
+                            </span>
+                          </div>
                         </div>
-                      </div>
+                      )}
 
                       {/* Quick Actions Strip */}
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200/70">
@@ -1759,19 +1973,21 @@ export function AdminBookingsDashboard({
                           <span>{locale === "fr" ? "Note" : "Note"}</span>
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleOpenInvoiceForBooking(enq.id)}
-                          disabled={loadingInvoiceId === enq.id}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0F284E] hover:border-[#0F284E] cursor-pointer disabled:opacity-50"
-                        >
-                          {loadingInvoiceId === enq.id ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Receipt className="h-3 w-3 text-amber-500" />
-                          )}
-                          <span>{locale === "fr" ? "Facture" : "Invoice"}</span>
-                        </button>
+                        {!isContactMsg && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenInvoiceForBooking(enq.id)}
+                            disabled={loadingInvoiceId === enq.id}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0F284E] hover:border-[#0F284E] cursor-pointer disabled:opacity-50"
+                          >
+                            {loadingInvoiceId === enq.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Receipt className="h-3 w-3 text-amber-500" />
+                            )}
+                            <span>{locale === "fr" ? "Facture" : "Invoice"}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -1807,6 +2023,7 @@ export function AdminBookingsDashboard({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredEnquiries.map((enq) => {
+                    const isContactMsg = isContactMessageEnquiry(enq);
                     const cleanPhone = enq.customerPhone.replace(/[^0-9]/g, "");
                     const waUrl = `https://wa.me/${cleanPhone}`;
                     const displayAssignedVehicle = getDisplayVehicleName(
@@ -1816,6 +2033,18 @@ export function AdminBookingsDashboard({
                       typeof enq.serviceSpecificData?.flightNumber === "string"
                         ? enq.serviceSpecificData.flightNumber
                         : "";
+                    const contactTopic =
+                      typeof enq.serviceSpecificData?.topic === "string" &&
+                      enq.serviceSpecificData.topic.trim()
+                        ? enq.serviceSpecificData.topic.trim()
+                        : enq.serviceType;
+                    const contactMessageBody =
+                      typeof enq.serviceSpecificData?.message === "string" &&
+                      enq.serviceSpecificData.message.trim()
+                        ? enq.serviceSpecificData.message.trim()
+                        : (enq.customerNotes || "")
+                            .replace(/^\[Webform Message[^\]]*\]\s*\n?/i, "")
+                            .trim();
 
                     return (
                       <tr
@@ -1856,10 +2085,21 @@ export function AdminBookingsDashboard({
                         </td>
 
                         <td className="py-3.5 px-4">
-                          <AdminServiceBadge
-                            serviceType={enq.serviceType}
-                            label={getServiceName(enq.serviceType)}
-                          />
+                          {isContactMsg ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                              <Mail className="h-3 w-3 text-emerald-600" />
+                              <span>
+                                {locale === "fr"
+                                  ? "Message contact"
+                                  : "Contact Message"}
+                              </span>
+                            </span>
+                          ) : (
+                            <AdminServiceBadge
+                              serviceType={enq.serviceType}
+                              label={getServiceName(enq.serviceType)}
+                            />
+                          )}
                           {flightNum && (
                             <span className="block text-[10px] font-mono text-sky-700 mt-1">
                               {flightNum}
@@ -1868,27 +2108,61 @@ export function AdminBookingsDashboard({
                         </td>
 
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="font-mono font-bold text-[#0F284E]">
-                            {enq.pickupDate} {enq.pickupTime}
-                          </div>
-                          <div className="mt-1">
-                            {getProximityBadge(enq.pickupDate)}
-                          </div>
+                          {isContactMsg ? (
+                            <span className="text-[11px] text-slate-400 font-mono">
+                              {new Date(enq.createdAt).toLocaleTimeString(
+                                dateLocale,
+                                { hour: "2-digit", minute: "2-digit" }
+                              )}
+                            </span>
+                          ) : (
+                            <>
+                              <div className="font-mono font-bold text-[#0F284E]">
+                                {enq.pickupDate} {enq.pickupTime}
+                              </div>
+                              <div className="mt-1">
+                                {getProximityBadge(enq.pickupDate)}
+                              </div>
+                            </>
+                          )}
                         </td>
 
                         <td className="py-3.5 px-4 max-w-[200px]">
-                          <span className="truncate block font-medium text-slate-800">
-                            {enq.pickupLocation}
-                          </span>
-                          {enq.dropoffLocation && (
-                            <span className="truncate block text-[11px] text-slate-500">
-                              &rarr; {enq.dropoffLocation}
-                            </span>
+                          {isContactMsg ? (
+                            <>
+                              <span className="truncate block font-semibold text-emerald-900">
+                                {contactTopic}
+                              </span>
+                              <span className="truncate block text-[11px] text-slate-500">
+                                {contactMessageBody}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="truncate block font-medium text-slate-800">
+                                {enq.pickupLocation}
+                              </span>
+                              {enq.dropoffLocation && (
+                                <span className="truncate block text-[11px] text-slate-500">
+                                  &rarr; {enq.dropoffLocation}
+                                </span>
+                              )}
+                            </>
                           )}
                         </td>
 
                         <td className="py-3.5 px-4">
-                          {displayAssignedVehicle ? (
+                          {isContactMsg ? (
+                            <a
+                              href={`mailto:${enq.customerEmail}?subject=${encodeURIComponent(`Re: ${enq.referenceCode}`)}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 border border-emerald-200 hover:bg-emerald-100 whitespace-nowrap"
+                            >
+                              <Mail className="h-3 w-3" />
+                              <span>
+                                {locale === "fr" ? "Répondre" : "Reply"}
+                              </span>
+                            </a>
+                          ) : displayAssignedVehicle ? (
                             <button
                               type="button"
                               onClick={() => openAssignModal(enq)}
@@ -1960,19 +2234,21 @@ export function AdminBookingsDashboard({
                             >
                               <StickyNote className="h-3.5 w-3.5" />
                             </button>
-                            <button
-                              type="button"
-                              disabled={loadingInvoiceId === enq.id}
-                              onClick={() =>
-                                handleOpenInvoiceForBooking(enq.id)
-                              }
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:border-[#0F284E] px-2.5 py-1 text-[11px] font-semibold text-[#0F284E] transition-colors cursor-pointer"
-                            >
-                              <Receipt className="h-3 w-3 text-amber-500" />
-                              <span>
-                                {locale === "fr" ? "Facture" : "Invoice"}
-                              </span>
-                            </button>
+                            {!isContactMsg && (
+                              <button
+                                type="button"
+                                disabled={loadingInvoiceId === enq.id}
+                                onClick={() =>
+                                  handleOpenInvoiceForBooking(enq.id)
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:border-[#0F284E] px-2.5 py-1 text-[11px] font-semibold text-[#0F284E] transition-colors cursor-pointer"
+                              >
+                                <Receipt className="h-3 w-3 text-amber-500" />
+                                <span>
+                                  {locale === "fr" ? "Facture" : "Invoice"}
+                                </span>
+                              </button>
+                            )}
                             <Link
                               href={`/admin/enquiries/${enq.id}`}
                               className="inline-flex items-center gap-1 rounded-lg bg-[#0F284E] hover:bg-[#1A3E72] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"

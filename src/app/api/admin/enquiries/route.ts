@@ -8,6 +8,7 @@ import {
   type ServiceSpecificData,
 } from "@/lib/seed-data";
 import { getDictionary, resolveApiLocale } from "@/lib/i18n";
+import { sendEnquiryNotifications } from "@/lib/email";
 
 function isEnquiryStatus(value: unknown): value is EnquiryStatus {
   return (
@@ -99,6 +100,25 @@ export async function POST(req: NextRequest) {
         ? body.driverPhone.trim()
         : null;
 
+    const serviceType =
+      typeof body.serviceType === "string" && body.serviceType.trim()
+        ? body.serviceType.trim()
+        : "car-rental";
+    const rawSpecificData: ServiceSpecificData =
+      body.serviceSpecificData &&
+      typeof body.serviceSpecificData === "object" &&
+      !Array.isArray(body.serviceSpecificData)
+        ? { ...(body.serviceSpecificData as ServiceSpecificData) }
+        : {};
+    if (serviceType !== "apartments") {
+      if (!rawSpecificData.driverOption) {
+        rawSpecificData.driverOption = "with-driver";
+      }
+      if (!rawSpecificData.vehicleCount) {
+        rawSpecificData.vehicleCount = 1;
+      }
+    }
+
     const newRecord: EnquiryRecord = {
       id: `enq-${Date.now()}-${randomSuffix.toLowerCase()}`,
       referenceCode,
@@ -106,10 +126,7 @@ export async function POST(req: NextRequest) {
         typeof body.idempotencyKey === "string" && body.idempotencyKey.trim()
           ? body.idempotencyKey.trim()
           : `admin-${Date.now()}-${randomSuffix}`,
-      serviceType:
-        typeof body.serviceType === "string" && body.serviceType.trim()
-          ? body.serviceType.trim()
-          : "car-rental",
+      serviceType,
       status,
       pickupLocation,
       dropoffLocation:
@@ -128,12 +145,7 @@ export async function POST(req: NextRequest) {
           ? body.returnTime.trim()
           : null,
       passengerCount: Math.max(1, Number(body.passengerCount) || 1),
-      serviceSpecificData:
-        body.serviceSpecificData &&
-        typeof body.serviceSpecificData === "object" &&
-        !Array.isArray(body.serviceSpecificData)
-          ? (body.serviceSpecificData as ServiceSpecificData)
-          : {},
+      serviceSpecificData: rawSpecificData,
       customerName,
       customerEmail:
         typeof body.customerEmail === "string" && body.customerEmail.trim()
@@ -170,6 +182,7 @@ export async function POST(req: NextRequest) {
     };
 
     const saved = await repository.createEnquiry(newRecord);
+    let finalEnquiry = saved;
 
     if (assignedVehicleName) {
       const assigned = await repository.assignVehicleToEnquiry(
@@ -181,10 +194,23 @@ export async function POST(req: NextRequest) {
         driverPhone || undefined,
         `${dict.admin.apiErrors.bookingCreatedNotePrefix}${assignedVehicleName}`
       );
-      return NextResponse.json({ success: true, enquiry: assigned || saved });
+      if (assigned) {
+        finalEnquiry = assigned;
+      }
     }
 
-    return NextResponse.json({ success: true, enquiry: saved });
+    const hasRealCustomerEmail =
+      Boolean(finalEnquiry.customerEmail) &&
+      finalEnquiry.customerEmail !== "walkin@travelrwanda.rw";
+    try {
+      await sendEnquiryNotifications(finalEnquiry, locale, {
+        skipCustomerEmail: !hasRealCustomerEmail,
+      });
+    } catch (e) {
+      console.error("Non-fatal owner notification error on manual booking:", e);
+    }
+
+    return NextResponse.json({ success: true, enquiry: finalEnquiry });
   } catch (err: unknown) {
     const message =
       err instanceof Error

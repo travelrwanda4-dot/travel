@@ -9,6 +9,7 @@ import {
   NotificationLogItem,
   Vehicle,
   InvoiceRecord,
+  isContactMessageEnquiry,
 } from "@/lib/seed-data";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { getServiceLabelBySlug } from "@/lib/i18n";
@@ -464,9 +465,30 @@ export function EnquiryDetailClient({
       enquiry.preferredContactMethod as "whatsapp" | "phone" | "email"
     ] || enquiry.preferredContactMethod;
 
+  const isContactMsg = isContactMessageEnquiry(enquiry);
+  const contactMessageBody =
+    typeof enquiry.serviceSpecificData?.message === "string" &&
+    enquiry.serviceSpecificData.message.trim()
+      ? enquiry.serviceSpecificData.message.trim()
+      : (enquiry.customerNotes || "")
+          .replace(/^\[Webform Message[^\]]*\]\s*\n?/i, "")
+          .trim();
+  const contactTopic =
+    typeof enquiry.serviceSpecificData?.topic === "string" &&
+    enquiry.serviceSpecificData.topic.trim()
+      ? enquiry.serviceSpecificData.topic.trim()
+      : enquiry.serviceType;
+
+  const hiddenDetailKeys = new Set([
+    "source",
+    "topic",
+    "message",
+    "preferredVehicleSlug",
+  ]);
   const serviceSpecificEntries = Object.entries(
     enquiry.serviceSpecificData || {}
-  ).filter(([, val]) => {
+  ).filter(([key, val]) => {
+    if (hiddenDetailKeys.has(key)) return false;
     const formatted = formatServiceDataValue(val);
     return formatted.trim().length > 0;
   });
@@ -495,13 +517,19 @@ export function EnquiryDetailClient({
             <Receipt className="h-5 w-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {isContactMsg && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                  <Mail className="h-3 w-3 text-emerald-600" />
+                  <span>{fr ? "Message contact" : "Contact Message"}</span>
+                </span>
+              )}
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${statusTone}`}
               >
                 {getStatusLabel(enquiry.status)}
               </span>
-              {enquiry.quotedPriceRwf ? (
+              {!isContactMsg && enquiry.quotedPriceRwf ? (
                 <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-mono font-bold text-emerald-800">
                   {enquiry.quotedPriceRwf.toLocaleString()} RWF
                 </span>
@@ -509,7 +537,9 @@ export function EnquiryDetailClient({
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               {enquiry.customerName} &bull;{" "}
-              {getServiceLabelBySlug(enquiry.serviceType, dict)}
+              {isContactMsg
+                ? contactTopic
+                : getServiceLabelBySlug(enquiry.serviceType, dict)}
             </p>
           </div>
         </div>
@@ -525,36 +555,40 @@ export function EnquiryDetailClient({
             <span>WhatsApp</span>
           </a>
 
-          <button
-            type="button"
-            onClick={openEditDetails}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:border-[#0F284E] px-3.5 py-2 text-xs font-semibold text-[#0F284E] transition-colors cursor-pointer"
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            <span>{fr ? "Modifier dossier" : "Edit Details"}</span>
-          </button>
+          {!isContactMsg && (
+            <button
+              type="button"
+              onClick={openEditDetails}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:border-[#0F284E] px-3.5 py-2 text-xs font-semibold text-[#0F284E] transition-colors cursor-pointer"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              <span>{fr ? "Modifier dossier" : "Edit Details"}</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={handleOpenInvoice}
-            disabled={isLoadingInvoice}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] text-white px-4 py-2 text-xs font-bold transition-colors shadow-xs cursor-pointer disabled:opacity-50"
-          >
-            {isLoadingInvoice ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FACC15]" />
-            ) : (
-              <Receipt className="h-3.5 w-3.5 text-[#FACC15]" />
-            )}
-            <span>
-              {isLoadingInvoice
-                ? fr
-                  ? "Génération..."
-                  : "Loading..."
-                : fr
-                  ? "Facture officielle"
-                  : "Official Invoice"}
-            </span>
-          </button>
+          {!isContactMsg && (
+            <button
+              type="button"
+              onClick={handleOpenInvoice}
+              disabled={isLoadingInvoice}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#1A3E72] text-white px-4 py-2 text-xs font-bold transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+            >
+              {isLoadingInvoice ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FACC15]" />
+              ) : (
+                <Receipt className="h-3.5 w-3.5 text-[#FACC15]" />
+              )}
+              <span>
+                {isLoadingInvoice
+                  ? fr
+                    ? "Génération..."
+                    : "Loading..."
+                  : fr
+                    ? "Facture officielle"
+                    : "Official Invoice"}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -922,143 +956,199 @@ export function EnquiryDetailClient({
                 )}
               </div>
 
-              {/* Card 2: Journey / Stay Logistics */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                  <h3 className="font-display text-lg font-bold text-[#0F284E]">
-                    {enquiry.serviceType === "apartments"
-                      ? fr
-                        ? "Détails du séjour & arrivée"
-                        : "Apartment Stay & Arrival Details"
-                      : ed.journeyLogisticsTitle}
-                  </h3>
-                  <AdminServiceBadge
-                    serviceType={enquiry.serviceType}
-                    label={getServiceLabelBySlug(enquiry.serviceType, dict)}
-                  />
+              {/* Card 2: Contact Message Details OR Journey / Stay Logistics */}
+              {isContactMsg ? (
+                <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-2xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <h3 className="font-display text-lg font-bold text-[#065F46] flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-emerald-600" />
+                      <span>
+                        {fr ? "Message du visiteur" : "Contact Message Details"}
+                      </span>
+                    </h3>
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
+                      {contactTopic}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl bg-slate-50 border border-slate-200/80 border-l-4 border-l-emerald-500 p-4 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
+                    {contactMessageBody || ed.notSpecified}
+                  </div>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="text-slate-400 uppercase font-bold block text-[10px]">
-                      {ed.serviceType}
-                    </span>
-                    <span className="text-sm font-bold text-[#0F284E]">
-                      {getServiceLabelBySlug(enquiry.serviceType, dict)}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-slate-400 uppercase font-bold block text-[10px]">
+              ) : (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <h3 className="font-display text-lg font-bold text-[#0F284E]">
                       {enquiry.serviceType === "apartments"
                         ? fr
-                          ? "Occupants"
-                          : "Guests"
-                        : ed.passengers}
-                    </span>
-                    <span className="text-sm font-bold text-slate-900">
-                      {enquiry.passengerCount}
-                      {enquiry.serviceType === "apartments"
-                        ? fr
-                          ? " personne(s)"
-                          : " guest(s)"
-                        : ed.personsSuffix}
-                    </span>
+                          ? "Détails du séjour & arrivée"
+                          : "Apartment Stay & Arrival Details"
+                        : ed.journeyLogisticsTitle}
+                    </h3>
+                    <AdminServiceBadge
+                      serviceType={enquiry.serviceType}
+                      label={getServiceLabelBySlug(enquiry.serviceType, dict)}
+                    />
                   </div>
 
-                  <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                    <span className="text-slate-400 uppercase font-bold flex items-center gap-1 text-[10px]">
-                      <MapPin className="h-3 w-3 text-emerald-600" />
-                      {enquiry.serviceType === "apartments"
-                        ? fr
-                          ? "Quartier / Appartement à Kigali"
-                          : "Preferred Kigali Area / Apartment"
-                        : ed.pickupLocation}
-                    </span>
-                    <span className="text-xs font-bold text-slate-900 mt-1 block">
-                      {enquiry.pickupLocation}
-                    </span>
-                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div>
+                      <span className="text-slate-400 uppercase font-bold block text-[10px]">
+                        {ed.serviceType}
+                      </span>
+                      <span className="text-sm font-bold text-[#0F284E]">
+                        {getServiceLabelBySlug(enquiry.serviceType, dict)}
+                      </span>
+                    </div>
 
-                  <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                    <span className="text-slate-400 uppercase font-bold flex items-center gap-1 text-[10px]">
-                      <MapPin className="h-3 w-3 text-[#0F284E]" />
-                      {enquiry.serviceType === "apartments"
-                        ? fr
-                          ? "Préférences / Accueil KGL en option"
-                          : "Stay Preferences / Optional KGL Pickup"
-                        : ed.dropoffDestination}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-700 mt-1 block">
-                      {enquiry.dropoffLocation || ed.notSpecified}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-slate-400 uppercase font-bold block text-[10px]">
-                      {enquiry.serviceType === "apartments"
-                        ? fr
-                          ? "Date & heure d’arrivée (Afrique/Kigali)"
-                          : "Check-in Date & Time (Africa/Kigali)"
-                        : ed.pickupDateTimeLabel}
-                    </span>
-                    <span className="text-xs font-mono font-bold text-[#0F284E]">
-                      {enquiry.pickupDate} {ed.utcAtWord} {enquiry.pickupTime}
-                    </span>
-                  </div>
-
-                  {enquiry.returnDate && (
                     <div>
                       <span className="text-slate-400 uppercase font-bold block text-[10px]">
                         {enquiry.serviceType === "apartments"
                           ? fr
-                            ? "Date & heure de départ"
-                            : "Check-out Date & Time"
-                          : ed.returnDateTimeLabel}
+                            ? "Occupants"
+                            : "Guests"
+                          : ed.passengers}
                       </span>
-                      <span className="text-xs font-mono font-semibold text-slate-800">
-                        {enquiry.returnDate} {ed.utcAtWord}{" "}
-                        {enquiry.returnTime || dict.common.notApplicable}
+                      <span className="text-sm font-bold text-slate-900">
+                        {enquiry.passengerCount}
+                        {enquiry.serviceType === "apartments"
+                          ? fr
+                            ? " personne(s)"
+                            : " guest(s)"
+                          : ed.personsSuffix}
                       </span>
+                    </div>
+
+                    {enquiry.serviceType !== "apartments" && (
+                      <>
+                        <div>
+                          <span className="text-slate-400 uppercase font-bold block text-[10px]">
+                            {dict.booking.wizard.driverOptionLabel}
+                          </span>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold mt-1 ${
+                              enquiry.serviceSpecificData?.driverOption ===
+                              "self-drive"
+                                ? "bg-amber-100 text-amber-900"
+                                : "bg-emerald-100 text-emerald-900"
+                            }`}
+                          >
+                            {enquiry.serviceSpecificData?.driverOption ===
+                            "self-drive"
+                              ? dict.booking.wizard.selfDrive
+                              : dict.booking.wizard.withDriver}
+                          </span>
+                        </div>
+
+                        <div>
+                          <span className="text-slate-400 uppercase font-bold block text-[10px]">
+                            {dict.booking.wizard.vehicleCountLabel}
+                          </span>
+                          <span className="text-sm font-bold text-[#0F284E] mt-0.5 block">
+                            {enquiry.serviceSpecificData?.vehicleCount || 1}{" "}
+                            {(enquiry.serviceSpecificData?.vehicleCount || 1) ===
+                            1
+                              ? dict.booking.wizard.carSingular
+                              : dict.booking.wizard.carPlural}
+                          </span>
+                        </div>
+                      </>
+                    )}
+
+                    <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                      <span className="text-slate-400 uppercase font-bold flex items-center gap-1 text-[10px]">
+                        <MapPin className="h-3 w-3 text-emerald-600" />
+                        {enquiry.serviceType === "apartments"
+                          ? fr
+                            ? "Quartier / Appartement à Kigali"
+                            : "Preferred Kigali Area / Apartment"
+                          : ed.pickupLocation}
+                      </span>
+                      <span className="text-xs font-bold text-slate-900 mt-1 block">
+                        {enquiry.pickupLocation}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                      <span className="text-slate-400 uppercase font-bold flex items-center gap-1 text-[10px]">
+                        <MapPin className="h-3 w-3 text-[#0F284E]" />
+                        {enquiry.serviceType === "apartments"
+                          ? fr
+                            ? "Préférences / Accueil KGL en option"
+                            : "Stay Preferences / Optional KGL Pickup"
+                          : ed.dropoffDestination}
+                      </span>
+                      <span className="text-xs font-semibold text-slate-700 mt-1 block">
+                        {enquiry.dropoffLocation || ed.notSpecified}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-slate-400 uppercase font-bold block text-[10px]">
+                        {enquiry.serviceType === "apartments"
+                          ? fr
+                            ? "Date & heure d’arrivée (Afrique/Kigali)"
+                            : "Check-in Date & Time (Africa/Kigali)"
+                          : ed.pickupDateTimeLabel}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-[#0F284E]">
+                        {enquiry.pickupDate} {ed.utcAtWord} {enquiry.pickupTime}
+                      </span>
+                    </div>
+
+                    {enquiry.returnDate && (
+                      <div>
+                        <span className="text-slate-400 uppercase font-bold block text-[10px]">
+                          {enquiry.serviceType === "apartments"
+                            ? fr
+                              ? "Date & heure de départ"
+                              : "Check-out Date & Time"
+                            : ed.returnDateTimeLabel}
+                        </span>
+                        <span className="text-xs font-mono font-semibold text-slate-800">
+                          {enquiry.returnDate} {ed.utcAtWord}{" "}
+                          {enquiry.returnTime || dict.common.notApplicable}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Human-readable Service-Specific Details (no ugly raw JSON!) */}
+                  {serviceSpecificEntries.length > 0 && (
+                    <div className="pt-3 border-t border-slate-100 space-y-2">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                        {ed.serviceSpecificDetails}
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {serviceSpecificEntries.map(([key, value]) => (
+                          <div
+                            key={key}
+                            className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs"
+                          >
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                              {formatServiceDataKey(key)}
+                            </span>
+                            <span className="font-semibold text-slate-800 break-words">
+                              {formatServiceDataValue(value)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {enquiry.customerNotes && (
+                    <div className="pt-3 border-t border-slate-100">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">
+                        {ed.customerNotesRequests}
+                      </span>
+                      <p className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 text-xs text-slate-700 italic leading-relaxed">
+                        &ldquo;{enquiry.customerNotes}&rdquo;
+                      </p>
                     </div>
                   )}
                 </div>
-
-                {/* Human-readable Service-Specific Details (no ugly raw JSON!) */}
-                {serviceSpecificEntries.length > 0 && (
-                  <div className="pt-3 border-t border-slate-100 space-y-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                      {ed.serviceSpecificDetails}
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {serviceSpecificEntries.map(([key, value]) => (
-                        <div
-                          key={key}
-                          className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs"
-                        >
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {formatServiceDataKey(key)}
-                          </span>
-                          <span className="font-semibold text-slate-800 break-words">
-                            {formatServiceDataValue(value)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {enquiry.customerNotes && (
-                  <div className="pt-3 border-t border-slate-100">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">
-                      {ed.customerNotesRequests}
-                    </span>
-                    <p className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 text-xs text-slate-700 italic leading-relaxed">
-                      &ldquo;{enquiry.customerNotes}&rdquo;
-                    </p>
-                  </div>
-                )}
-              </div>
+              )}
             </>
           )}
 
@@ -1102,7 +1192,8 @@ export function EnquiryDetailClient({
 
         {/* Right Col: Fleet Allocation, Status Workflow, Staff Notes & Email Logs */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Vehicle, Driver & Agreed Price Card */}
+          {/* Vehicle, Driver & Agreed Price Card (Bookings only) */}
+          {!isContactMsg && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
             <h3 className="font-display text-lg font-bold text-[#0F284E] border-b border-slate-100 pb-3 flex items-center justify-between gap-2">
               <span>
@@ -1246,6 +1337,7 @@ export function EnquiryDetailClient({
               </button>
             </form>
           </div>
+          )}
 
           {/* Status Workflow Card */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">

@@ -77,6 +77,9 @@ export const ENQUIRY_STATUSES: readonly EnquiryStatus[] = [
 
 export interface ServiceSpecificData {
   preferredVehicleSlug?: string | null;
+  preferredVehicleName?: string | null;
+  driverOption?: "with-driver" | "self-drive" | null;
+  vehicleCount?: number | null;
   airportDirection?: "arrival" | "departure" | null;
   flightNumber?: string | null;
   flightDateTime?: string | null;
@@ -163,6 +166,15 @@ export interface NotificationLogItem {
   errorMessage?: string;
   attemptCount: number;
   lastAttemptAt: string;
+}
+
+export function isContactMessageEnquiry(
+  enquiry: Pick<EnquiryRecord, "referenceCode" | "serviceSpecificData">
+): boolean {
+  return (
+    enquiry.serviceSpecificData?.source === "contact_page_webform" ||
+    enquiry.referenceCode.startsWith("TRW-MSG-")
+  );
 }
 
 export interface InvoiceLineItem {

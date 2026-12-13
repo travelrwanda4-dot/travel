@@ -611,6 +611,14 @@ export interface Dictionary {
       transportServiceLabel: string;
       preferredVehicleLabel: string;
       noPreferenceOption: string;
+      driverOptionLabel: string;
+      withDriver: string;
+      withDriverDesc: string;
+      selfDrive: string;
+      selfDriveDesc: string;
+      vehicleCountLabel: string;
+      carSingular: string;
+      carPlural: string;
       section02Title: string;
       pickupLocationLabel: string;
       pickupLocationPlaceholder: string;
@@ -672,6 +680,8 @@ export interface Dictionary {
       summaryLabels: {
         service: string;
         vehicle: string;
+        cars: string;
+        driver: string;
         route: string;
         pickup: string;
         return: string;
@@ -808,6 +818,21 @@ export interface Dictionary {
   };
 
   emails: {
+    bookingSubjectTag: string;
+    contactSubjectTag: string;
+    contactStaffHeader: string;
+    contactCustomerSubjectPrefix: string;
+    contactCustomerHeadline: string;
+    contactCustomerBodyPrefix: string;
+    contactTopicLabel: string;
+    contactMessageLabel: string;
+    vehicleLabel: string;
+    vehicleCountLabel: string;
+    driverOptionLabel: string;
+    withDriverValue: string;
+    selfDriveValue: string;
+    dropoffLocationLabel: string;
+    flightNumberLabel: string;
     staffSubjectPrefix: string;
     staffNewEnquiryHeader: string;
     staffReferenceLabel: string;

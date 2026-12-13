@@ -1,6 +1,10 @@
 import { repository } from "../src/lib/repository";
 import { EnquirySchema } from "../src/lib/validations/enquiry";
-import { sendEnquiryNotifications } from "../src/lib/email";
+import {
+  buildEnquiryEmails,
+  resolveOwnerNotificationEmails,
+  sendEnquiryNotifications,
+} from "../src/lib/email";
 
 async function runTests() {
   console.log("=== Travel Rwanda Automated Verification Suite ===");
@@ -123,6 +127,97 @@ async function runTests() {
         : "attempted"
     }).`
   );
+
+  // Test 8: Renter driverOption & vehicleCount validation
+  const selfDriveParsed = EnquirySchema.safeParse({
+    ...validPayload,
+    idempotencyKey: "223e4567-e89b-12d3-a456-426614174000",
+    driverOption: "self-drive",
+    vehicleCount: 3,
+  });
+  if (!selfDriveParsed.success) {
+    throw new Error(
+      `FAIL: driverOption/vehicleCount schema failed: ${JSON.stringify(selfDriveParsed.error.issues)}`
+    );
+  }
+  const invalidCars = EnquirySchema.safeParse({
+    ...validPayload,
+    idempotencyKey: "323e4567-e89b-12d3-a456-426614174000",
+    vehicleCount: 0,
+  });
+  if (invalidCars.success) {
+    throw new Error("FAIL: Expected vehicleCount=0 to fail validation.");
+  }
+  console.log("[PASS] Renter driverOption & vehicleCount validation checks passed.");
+
+  // Test 9: Owner recipient resolution & clean separation of Booking vs Contact emails
+  const prevStaff = process.env.STAFF_NOTIFICATION_EMAIL;
+  process.env.STAFF_NOTIFICATION_EMAIL = "owner@travelrwanda.rw";
+  const resolvedOwners = resolveOwnerNotificationEmails("desk@travelrwanda.rw");
+  if (
+    resolvedOwners[0] !== "owner@travelrwanda.rw" ||
+    !resolvedOwners.includes("desk@travelrwanda.rw")
+  ) {
+    throw new Error(`FAIL: Owner recipients incorrect: ${resolvedOwners.join(",")}`);
+  }
+  if (prevStaff === undefined) {
+    delete process.env.STAFF_NOTIFICATION_EMAIL;
+  } else {
+    process.env.STAFF_NOTIFICATION_EMAIL = prevStaff;
+  }
+
+  const bookingEmail = buildEnquiryEmails({
+    ...enq,
+    serviceSpecificData: {
+      preferredVehicleName: "Toyota Land Cruiser Prado TXL",
+      driverOption: "self-drive",
+      vehicleCount: 2,
+      flightNumber: "WB 401",
+    },
+  });
+  if (
+    bookingEmail.kind !== "booking" ||
+    !bookingEmail.staffSubject.includes("[BOOKING]") ||
+    !bookingEmail.staffHtml.includes("2 Cars") ||
+    !bookingEmail.staffHtml.includes("Self-Drive")
+  ) {
+    throw new Error("FAIL: Booking email template missing [BOOKING] tag, car count, or driver option.");
+  }
+
+  const contactEmail = buildEnquiryEmails({
+    id: "msg-test-001",
+    referenceCode: "TRW-MSG-20261213-ABCD",
+    idempotencyKey: "423e4567-e89b-12d3-a456-426614174000",
+    serviceType: "General Inquiry",
+    status: "New",
+    pickupLocation: "Contact Form",
+    dropoffLocation: "",
+    pickupDate: "2026-12-13",
+    pickupTime: "10:00",
+    passengerCount: 1,
+    serviceSpecificData: {
+      source: "contact_page_webform",
+      topic: "General Inquiry",
+      message: "Hello, do you offer weekly corporate SUV rates?",
+    },
+    customerName: "Claire Mukamana",
+    customerEmail: "claire@example.com",
+    customerPhone: "+250 788 123 456",
+    preferredContactMethod: "whatsapp",
+    bookingForSomeoneElse: false,
+    privacyAccepted: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  if (
+    contactEmail.kind !== "contact" ||
+    !contactEmail.staffSubject.includes("[CONTACT MESSAGE]") ||
+    contactEmail.staffHtml.includes("Passenger") ||
+    !contactEmail.staffHtml.includes("weekly corporate SUV rates")
+  ) {
+    throw new Error("FAIL: Contact message email mixed booking fields or missed message content.");
+  }
+  console.log("[PASS] Booking vs. Contact Message emails & owner recipient resolution passed.");
 
   console.log("\n>>> ALL VERIFICATION CHECKS PASSED SUCCESSFULLY. <<<");
 }

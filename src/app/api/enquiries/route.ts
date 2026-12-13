@@ -82,12 +82,24 @@ export async function POST(req: NextRequest) {
     const referenceCode = `TRW-${dateStamp}-${randomSuffix}`;
     const nowIso = new Date().toISOString();
 
-    const newEnquiry = await repository.createEnquiry({
+    const matchedVehicle = data.preferredVehicleSlug
+      ? await repository.getVehicleBySlug(data.preferredVehicleSlug).catch(() => null)
+      : null;
+
+    const isApartment = data.serviceType === "apartments";
+    const resolvedDriverOption = isApartment
+      ? data.driverOption || null
+      : data.driverOption || "with-driver";
+    const resolvedVehicleCount = isApartment
+      ? data.vehicleCount ?? null
+      : data.vehicleCount ?? 1;
+
+    const newEnquiryPayload = {
       id: `enq-${Date.now()}-${randomSuffix.toLowerCase()}`,
       referenceCode,
       idempotencyKey: data.idempotencyKey,
       serviceType: data.serviceType,
-      status: "New",
+      status: "New" as const,
       pickupLocation: data.pickupLocation,
       dropoffLocation: data.dropoffLocation,
       pickupDate: data.pickupDate,
@@ -97,6 +109,9 @@ export async function POST(req: NextRequest) {
       passengerCount: data.passengerCount,
       serviceSpecificData: {
         preferredVehicleSlug: data.preferredVehicleSlug,
+        preferredVehicleName: matchedVehicle?.name || null,
+        driverOption: resolvedDriverOption,
+        vehicleCount: resolvedVehicleCount,
         airportDirection: data.airportDirection,
         flightNumber: data.flightNumber,
         flightDateTime: data.flightDateTime,
@@ -119,13 +134,17 @@ export async function POST(req: NextRequest) {
       privacyAccepted: Boolean(data.privacyAccepted),
       createdAt: nowIso,
       updatedAt: nowIso,
-    });
+    };
 
-    // 6. Trigger Notifications (Email failure will not prevent enquiry save)
-    try {
-      await sendEnquiryNotifications(newEnquiry, locale);
-    } catch (e) {
-      console.error("Non-fatal email notification error:", e);
+    const newEnquiry = await repository.createEnquiry(newEnquiryPayload);
+
+    // 6. Trigger Notifications on every newly created booking (awaited for serverless reliability)
+    if (newEnquiry.id === newEnquiryPayload.id) {
+      try {
+        await sendEnquiryNotifications(newEnquiry, locale);
+      } catch (e) {
+        console.error("Non-fatal email notification error:", e);
+      }
     }
 
     return NextResponse.json(
