@@ -47,6 +47,8 @@ const STATIC_SHOWCASE_IMAGES: Record<string, StaticImageData> = {
 };
 
 const CURATED_FALLBACK_ORDER = [
+  "veh-toyota-coaster",
+  "veh-yutong-54-coach",
   "veh-land-cruiser-safari-78",
   "veh-toyota-rav4-xle-hybrid",
   "veh-hyundai-starex-silver",
@@ -58,7 +60,6 @@ const CURATED_FALLBACK_ORDER = [
   "veh-land-cruiser-300",
   "veh-kia-sorento-xm",
   "veh-toyota-hilux-4x4",
-  "veh-yutong-54-coach",
   "veh-kia-k5-hybrid",
   "veh-hyundai-tucson-ix35",
   "veh-prado-txl",
@@ -66,7 +67,6 @@ const CURATED_FALLBACK_ORDER = [
   "veh-byd-seal-u",
   "veh-hyundai-tucson-horizon",
   "veh-passenger-van-hiace",
-  "veh-toyota-coaster",
 ];
 
 export async function generateMetadata(): Promise<Metadata> {

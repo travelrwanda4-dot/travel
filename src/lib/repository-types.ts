@@ -126,13 +126,36 @@ const SEED_VEHICLE_ORDER = new Map(
   SEED_VEHICLES.map((v, idx) => [v.id, idx])
 );
 
+function getLeadingFleetPriority(vehicle: Vehicle): number {
+  if (
+    vehicle.id === "veh-toyota-coaster" ||
+    /\bcoaster\b/i.test(vehicle.name) ||
+    /coaster/i.test(vehicle.slug)
+  ) {
+    return 0;
+  }
+  if (
+    vehicle.id === "veh-yutong-54-coach" ||
+    /\byutong\b/i.test(vehicle.name) ||
+    /yutong/i.test(vehicle.slug)
+  ) {
+    return 1;
+  }
+  return 2;
+}
+
 /**
  * Sorts vehicles consistently across Firestore and local JSON backends:
- * newly added vehicles appear first (newest `createdAt` first), followed by
- * curated seed vehicles in their original display order.
+ * Coasters appear first and Yutong coaches appear second, followed by newly
+ * added vehicles (newest `createdAt` first) and curated seed vehicles in their
+ * display order.
  */
 export function sortVehiclesForDisplay(vehicles: Vehicle[]): Vehicle[] {
   return [...vehicles].sort((a, b) => {
+    const priorityDiff =
+      getLeadingFleetPriority(a) - getLeadingFleetPriority(b);
+    if (priorityDiff !== 0) return priorityDiff;
+
     const aSeedIdx = SEED_VEHICLE_ORDER.get(a.id);
     const bSeedIdx = SEED_VEHICLE_ORDER.get(b.id);
     const aIsNew = aSeedIdx === undefined;
