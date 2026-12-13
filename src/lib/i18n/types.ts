@@ -231,6 +231,8 @@ export interface Dictionary {
         weddingEvent: string;
         groupTransport: string;
         corporateTransport: string;
+        chauffeurService: string;
+        apartments: string;
       };
     };
     featuredFleet: {
@@ -410,6 +412,16 @@ export interface Dictionary {
     backToAllServices: string;
     fallbackNotice: string;
     bookPrefix: string;
+    apartmentsSection: {
+      badge: string;
+      title: string;
+      subtitle: string;
+      features: { title: string; description: string }[];
+      ctaTitle: string;
+      ctaBody: string;
+      ctaBook: string;
+      ctaWhatsapp: string;
+    };
   };
 
   events: {
@@ -622,6 +634,19 @@ export interface Dictionary {
       itineraryLabel: string;
       itineraryPlaceholder: string;
       passengerCountLabel: string;
+      apartmentsLabels: {
+        preferredVehicleLabel: string;
+        noPreferenceOption: string;
+        pickupLocationLabel: string;
+        pickupLocationPlaceholder: string;
+        dropoffLabel: string;
+        dropoffPlaceholder: string;
+        pickupDateLabel: string;
+        pickupTimeLabel: string;
+        returnDateLabel: string;
+        returnTimeLabel: string;
+        passengerCountLabel: string;
+      };
       section03Title: string;
       customerNameLabel: string;
       customerNamePlaceholder: string;
@@ -1007,6 +1032,8 @@ export interface Dictionary {
           weddingEvent: string;
           groupTransport: string;
           corporateTransport: string;
+          chauffeurService: string;
+          apartments: string;
         };
         vehicleLabel: string;
         allAllocations: string;

@@ -54,6 +54,10 @@ export function getServiceLabelBySlug(slug: string, dict: Dictionary): string {
       return dict.admin.bookingsDashboard.filters.serviceOptions.groupTransport;
     case "corporate-transport":
       return dict.admin.bookingsDashboard.filters.serviceOptions.corporateTransport;
+    case "chauffeur-service":
+      return dict.admin.bookingsDashboard.filters.serviceOptions.chauffeurService;
+    case "apartments":
+      return dict.admin.bookingsDashboard.filters.serviceOptions.apartments;
     default: {
       const contactTopic = dict.contact.form.serviceOptions.find(
         (opt) => opt.value === slug

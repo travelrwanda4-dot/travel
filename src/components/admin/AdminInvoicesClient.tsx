@@ -10,6 +10,8 @@ import {
   COMPANY_INVOICE_DETAILS,
 } from "@/lib/seed-data";
 import { useI18n } from "@/components/i18n/LocaleProvider";
+import { getServiceLabelBySlug } from "@/lib/i18n";
+import { AdminServiceBadge } from "./AdminServiceBadge";
 import { InvoiceModal } from "./InvoiceModal";
 import {
   AdminModal,
@@ -80,7 +82,7 @@ export function AdminInvoicesClient({
   enquiries,
 }: Props) {
   const router = useRouter();
-  const { locale } = useI18n();
+  const { locale, dict } = useI18n();
   const fr = locale === "fr";
   const { toast, showToast, dismissToast } = useAdminToast();
 
@@ -141,7 +143,10 @@ export function AdminInvoicesClient({
       passengerCount: enq.passengerCount,
       unitPriceRwf: enq.quotedPriceRwf || 50000,
       quantity: 1,
-      description: `${enq.serviceType.replace(/-/g, " ").toUpperCase()} - ${enq.pickupLocation} to ${enq.dropoffLocation || "Kigali"}`,
+      description:
+        enq.serviceType === "apartments"
+          ? `${getServiceLabelBySlug(enq.serviceType, dict)} — ${enq.pickupLocation}${enq.dropoffLocation ? ` (${enq.dropoffLocation})` : ""}`
+          : `${getServiceLabelBySlug(enq.serviceType, dict)} — ${enq.pickupLocation} to ${enq.dropoffLocation || "Kigali"}`,
     }));
   };
 
@@ -633,12 +638,18 @@ export function AdminInvoicesClient({
                         </span>
                       </td>
 
-                      <td className="py-3 px-3 max-w-[155px]">
-                        <span className="capitalize font-semibold text-slate-800 block truncate">
-                          {(inv.serviceType || "Car Rental").replace(/-/g, " ")}
-                        </span>
+                      <td className="py-3 px-3 max-w-[195px]">
+                        <AdminServiceBadge
+                          serviceType={inv.serviceType || "car-rental"}
+                          label={getServiceLabelBySlug(
+                            inv.serviceType || "car-rental",
+                            dict
+                          )}
+                          size="xs"
+                          className="max-w-full truncate"
+                        />
                         {inv.vehicleName && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 max-w-full">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 max-w-full mt-1">
                             <Car className="h-3 w-3 text-[#0F284E] shrink-0" />
                             <span className="truncate">{inv.vehicleName}</span>
                           </span>
@@ -857,14 +868,26 @@ export function AdminInvoicesClient({
                 }
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
               >
-                <option value="car-rental">Car Rental</option>
-                <option value="airport-transfer">Airport Transfer</option>
-                <option value="wedding-event">Weddings & Ceremonies</option>
+                <option value="car-rental">
+                  {dict.admin.bookingsDashboard.filters.serviceOptions.carRental}
+                </option>
+                <option value="airport-transfer">
+                  {dict.admin.bookingsDashboard.filters.serviceOptions.airportTransfer}
+                </option>
+                <option value="wedding-event">
+                  {dict.admin.bookingsDashboard.filters.serviceOptions.weddingEvent}
+                </option>
                 <option value="group-transport">
-                  Vans & Group Transport
+                  {dict.admin.bookingsDashboard.filters.serviceOptions.groupTransport}
                 </option>
                 <option value="corporate-transport">
-                  Corporate & Event Transport
+                  {dict.admin.bookingsDashboard.filters.serviceOptions.corporateTransport}
+                </option>
+                <option value="chauffeur-service">
+                  {dict.admin.bookingsDashboard.filters.serviceOptions.chauffeurService}
+                </option>
+                <option value="apartments">
+                  {dict.admin.bookingsDashboard.filters.serviceOptions.apartments}
                 </option>
               </select>
             </div>

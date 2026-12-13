@@ -64,7 +64,7 @@ export async function ServiceCard({
               {localizedService.name}
             </h3>
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#063726] text-[11px] font-black text-[#FACC15] shadow-2xs">
-              0{index + 1}
+              {String(index + 1).padStart(2, "0")}
             </span>
           </div>
         </div>

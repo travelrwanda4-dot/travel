@@ -54,7 +54,7 @@ async function ensureCatalogSeeded(db: Firestore): Promise<void> {
             .doc(SITE_SETTINGS_DOC_ID)
             .get(),
           db.collection(FIRESTORE_COLLECTIONS.categories).limit(1).get(),
-          db.collection(FIRESTORE_COLLECTIONS.services).limit(1).get(),
+          db.collection(FIRESTORE_COLLECTIONS.services).get(),
           db.collection(FIRESTORE_COLLECTIONS.vehicles).limit(1).get(),
         ]);
 
@@ -81,14 +81,29 @@ async function ensureCatalogSeeded(db: Firestore): Promise<void> {
         hasWrites = true;
       }
 
-      if (servicesSnap.empty) {
-        for (const srv of SEED_SERVICES) {
-          batch.set(
-            db.collection(FIRESTORE_COLLECTIONS.services).doc(srv.id),
-            srv
-          );
+      const existingServices = new Map<string, ServiceItem>();
+      for (const doc of servicesSnap.docs) {
+        existingServices.set(doc.id, {
+          id: doc.id,
+          ...(doc.data() as Omit<ServiceItem, "id">),
+        });
+      }
+
+      for (const srv of SEED_SERVICES) {
+        const docRef = db.collection(FIRESTORE_COLLECTIONS.services).doc(srv.id);
+        const existing = existingServices.get(srv.id);
+        if (!existing) {
+          batch.set(docRef, srv);
+          hasWrites = true;
+        } else if (
+          srv.id === "srv-chauffeur-service" &&
+          existing.isEnabled === false &&
+          existing.requiresOwnerConfirmation === true &&
+          existing.shortSummary?.startsWith("Unpublished")
+        ) {
+          batch.set(docRef, srv, { merge: true });
+          hasWrites = true;
         }
-        hasWrites = true;
       }
 
       if (vehiclesSnap.empty) {

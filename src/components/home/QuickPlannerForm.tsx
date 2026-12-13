@@ -166,6 +166,10 @@ export function QuickPlannerForm({ vehicles = [] }: QuickPlannerFormProps) {
         return t.services.groupTransport;
       case "corporate-transport":
         return t.services.corporateTransport;
+      case "chauffeur-service":
+        return t.services.chauffeurService;
+      case "apartments":
+        return t.services.apartments;
       default:
         return t.services.carRental;
     }
@@ -421,6 +425,10 @@ export function QuickPlannerForm({ vehicles = [] }: QuickPlannerFormProps) {
               <option value="corporate-transport">
                 {t.services.corporateTransport}
               </option>
+              <option value="chauffeur-service">
+                {t.services.chauffeurService}
+              </option>
+              <option value="apartments">{t.services.apartments}</option>
             </select>
           </div>
 

@@ -13,6 +13,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/services/wedding-event",
     "/services/group-transport",
     "/services/corporate-transport",
+    "/services/chauffeur-service",
+    "/services/apartments",
     "/airport-transfers",
     "/events",
     "/plan-your-journey",

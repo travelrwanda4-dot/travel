@@ -70,14 +70,20 @@ function readStore(): StoreData {
     }
     const raw = fs.readFileSync(STORE_FILE, "utf-8");
     const parsed = JSON.parse(raw) as Partial<StoreData>;
+    const existingServices = Array.isArray(parsed.services)
+      ? parsed.services
+      : [...SEED_SERVICES];
+    const existingServiceIds = new Set(existingServices.map((s) => s.id));
+    const mergedServices = [
+      ...existingServices,
+      ...SEED_SERVICES.filter((s) => !existingServiceIds.has(s.id)),
+    ];
     return {
       settings: { ...DEFAULT_SITE_SETTINGS, ...(parsed.settings || {}) },
       categories: Array.isArray(parsed.categories)
         ? parsed.categories
         : [...SEED_CATEGORIES],
-      services: Array.isArray(parsed.services)
-        ? parsed.services
-        : [...SEED_SERVICES],
+      services: mergedServices,
       vehicles: Array.isArray(parsed.vehicles)
         ? parsed.vehicles
         : [...SEED_VEHICLES],

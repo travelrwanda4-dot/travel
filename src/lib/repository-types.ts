@@ -180,9 +180,22 @@ export function buildInvoiceFromEnquiry(
       : 85000;
   const subtotal = quantity * unitPrice;
 
-  const serviceName = enquiry.serviceType
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  const serviceLabelMap: Record<string, string> = {
+    "car-rental": "Car Rental",
+    "airport-transfer": "Airport Transfers (KGL)",
+    "wedding-event": "Weddings & Ceremonies",
+    "group-transport": "Vans & Group Transport",
+    "corporate-transport": "Corporate & Event Transport",
+    "chauffeur-service": "Vetted Drivers & Chauffeur Service",
+    apartments: "Furnished Apartments & Stays",
+  };
+  const serviceName =
+    serviceLabelMap[enquiry.serviceType] ||
+    enquiry.serviceType
+      .replace(/-/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+  const isApartment = enquiry.serviceType === "apartments";
 
   const flightNumber =
     typeof enquiry.serviceSpecificData?.flightNumber === "string"
@@ -196,13 +209,21 @@ export function buildInvoiceFromEnquiry(
   const items: InvoiceLineItem[] = [
     {
       id: `item-${Date.now()}-1`,
-      description: `${serviceName} - Route: ${enquiry.pickupLocation} to ${
-        enquiry.dropoffLocation || "Kigali Destination"
-      }${
-        enquiry.assignedVehicleName
-          ? ` [Vehicle: ${enquiry.assignedVehicleName}]`
-          : ""
-      }${flightNumber ? ` (Flight: ${flightNumber})` : ""}`,
+      description: isApartment
+        ? `${serviceName} — Location: ${enquiry.pickupLocation}${
+            enquiry.dropoffLocation ? ` (${enquiry.dropoffLocation})` : ""
+          }${
+            enquiry.assignedVehicleName
+              ? ` [Vehicle: ${enquiry.assignedVehicleName}]`
+              : ""
+          }`
+        : `${serviceName} - Route: ${enquiry.pickupLocation} to ${
+            enquiry.dropoffLocation || "Kigali Destination"
+          }${
+            enquiry.assignedVehicleName
+              ? ` [Vehicle: ${enquiry.assignedVehicleName}]`
+              : ""
+          }${flightNumber ? ` (Flight: ${flightNumber})` : ""}`,
       quantity,
       unitPriceRwf: unitPrice,
       totalRwf: subtotal,

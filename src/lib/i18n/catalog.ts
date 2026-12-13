@@ -70,9 +70,9 @@ const FR_SERVICES: Record<string, ServiceTranslation> = {
   "srv-car-rental": {
     name: "Location de voiture",
     shortSummary:
-      "Location souple à la journée ou sur plusieurs jours à Kigali et partout au Rwanda.",
+      "Location souple à la journée ou sur plusieurs jours avec chauffeurs locaux vérifiés en option partout au Rwanda.",
     fullDescription:
-      "Location de véhicules fiables pour déplacements personnels, familiaux ou professionnels au Rwanda. Contrats clairs, entretien vérifié et assistance locale dédiée tout au long de votre séjour.",
+      "Location de véhicules fiables pour déplacements personnels, familiaux ou professionnels au Rwanda, avec possibilité de chauffeurs locaux licenciés et rigoureusement vérifiés. Contrats clairs, entretien contrôlé et assistance locale dédiée.",
   },
   "srv-airport-transfer": {
     name: "Transferts aéroport",
@@ -110,11 +110,18 @@ const FR_SERVICES: Record<string, ServiceTranslation> = {
       "Option de location en conduite autonome. Maintenue hors ligne jusqu’à validation finale des polices d’assurance, cautions et conditions par la direction.",
   },
   "srv-chauffeur-service": {
-    name: "Service chauffeur dédié",
+    name: "Chauffeurs vérifiés & Service chauffeur",
     shortSummary:
-      "Non publié — requiert la confirmation des règles tarifaires chauffeur par la direction.",
+      "Chauffeurs locaux licenciés et contrôlés pour vos trajets à Kigali et dans tout le Rwanda.",
     fullDescription:
-      "Service de chauffeur dédié à la journée. Maintenu hors ligne jusqu’à validation des indemnités journalières et horaires de travail.",
+      "Voyagez l’esprit tranquille avec nos chauffeurs rwandais soigneusement vérifiés et licenciés. Chaque chauffeur fait l’objet d’une vérification d’antécédents, maîtrise les itinéraires locaux, le protocole et la ponctualité, et reste disponible avec tout véhicule de la flotte ou en chauffeur dédié.",
+  },
+  "srv-apartments": {
+    name: "Appartements meublés & Séjours",
+    shortSummary:
+      "Appartements modernes et entièrement meublés à Kigali pour courts séjours, voyages d’affaires et diaspora.",
+    fullDescription:
+      "Profitez d’un pied-à-terre serein à Kigali grâce à nos appartements meublés sélectionnés avec soin. Idéal pour les familles de la diaspora, voyageurs d’affaires et longs séjours — avec quartiers sécurisés, équipements modernes et coordination fluide avec nos transferts aéroport et chauffeurs vérifiés.",
   },
   "srv-tours": {
     name: "Transport touristique régional",
@@ -126,6 +133,237 @@ const FR_SERVICES: Record<string, ServiceTranslation> = {
 };
 
 const FR_VEHICLES: Record<string, VehicleTranslation> = {
+  "veh-land-cruiser-safari-78": {
+    name: "Toyota Land Cruiser 78 Safari 4x4",
+    subtitle:
+      "4x4 safari vert olive allongé à toit relevable conçu pour les safaris à Akagera, Nyungwe et Volcans",
+    description:
+      "Préparé sur mesure pour les safaris en Afrique de l’Est et les expéditions dans les parcs nationaux, notre Toyota Land Cruiser 78 Safari 4x4 dispose d’un toit relevable panoramique pour la photographie à 360°, d’un snorkel surélevé, d’un pare-chocs acier avec double projecteurs, d’une suspension renforcée, de doubles réservoirs longue autonomie (180 L) et de sièges individuels côté fenêtre pour jusqu’à 7 touristes.",
+    transmission: "Manuelle (5 vitesses 4x4 gamme courte)",
+    fuelType: "Diesel (4.2L / 4.5L V8 4x4)",
+    suitableUses: [
+      "Safaris animaliers au parc national de l’Akagera",
+      "Expéditions touristiques aux Volcans et à Nyungwe",
+      "Équipes photo animalière et tournages documentaires",
+      "Circuits terrestres transfrontaliers en Afrique de l’Est",
+    ],
+    includedItems: [
+      "Toit safari relevable panoramique et sièges fenêtre",
+      "Contrôle 4x4, blocage de différentiel et pneus avant safari",
+      "Support dispatch safari et assistance routière 24h/24 et 7j/7",
+    ],
+    excludedItems: [
+      "Carburant",
+      "Droits d’entrée dans les parcs nationaux et frais de guide",
+    ],
+  },
+  "veh-toyota-rav4-xle-hybrid": {
+    name: "Toyota RAV4 XLE Hybride",
+    subtitle:
+      "Crossover hybride AWD-i 2.5L Blanc Nacré alliant fiabilité Toyota et sobriété silencieuse",
+    description:
+      "En finition Blanc Nacré avec barres de toit et jantes alliage 17 pouces, le Toyota RAV4 XLE Hybride développe 194 ch cumulés grâce à son moteur essence 2.5L à cycle Atkinson et ses moteurs électriques couplés à la transmission intégrale électronique AWD-i et boîte eCVT fluide. Doté de climatisation bizone, Toyota Safety Sense et d’un vaste coffre modulable, il excelle à Kigali comme sur les routes sinueuses des collines du Rwanda.",
+    transmission: "Automatique (eCVT AWD-i)",
+    fuelType: "Hybride Essence (2.5L AWD-i)",
+    suitableUses: [
+      "Trajets professionnels et ONG éco-responsables à Kigali",
+      "Accueil à l’aéroport de Kigali (KGL) avec valises",
+      "Escapades panoramiques au lac Kivu et à Musanze",
+      "Location fiable sur plusieurs jours pour particuliers et diaspora",
+    ],
+    includedItems: [
+      "Contrôle complet du système hybride et de sécurité",
+      "Climatisation bizone et habitacle soigné",
+      "Ligne coordinateur WhatsApp Kigali 24h/24 et 7j/7",
+    ],
+    excludedItems: ["Carburant (relevé initial documenté à la remise)"],
+  },
+  "veh-hyundai-starex-silver": {
+    name: "Van Hyundai Grand Starex Argent",
+    subtitle:
+      "Vans de tourisme 9 places argent assortis avec doubles portes coulissantes et habitacle beige confortable",
+    description:
+      "En finition argent métallisé avec accès par larges portes coulissantes et sièges beiges inclinables, nos vans Hyundai Grand Starex (H-1) 2.5L CRDi turbo-diesel (jusqu’à 168 ch / 441 Nm) assurent des trajets autoroutiers fluides et des transferts hôtel-lodge soignés. Grande hauteur sous pavillon, aérateurs arrière et généreux volume bagages séduisent groupes de touristes et familles de la diaspora.",
+    transmission: "Automatique (5 vitesses)",
+    fuelType: "Diesel (2.5L CRDi Turbo)",
+    suitableUses: [
+      "Transferts de groupes vers les lodges des Volcans et du lac Kivu",
+      "Accueil familial à l’aéroport international de Kigali (KGL)",
+      "Équipes de projets ONG, recherche et entreprises",
+      "Convois coordonnés multi-vans pour circuits",
+    ],
+    includedItems: [
+      "Cabine 9 places beige nettoyée et contrôle climatisation multi-rangées",
+      "Coordination dédiée des bagages et horaires de groupe",
+      "Contact d’assistance 24h/24 et 7j/7 partout au pays",
+    ],
+    excludedItems: [
+      "Carburant",
+      "Indemnité d’hébergement chauffeur sur trajets provinciaux de plusieurs jours",
+    ],
+  },
+  "veh-mercedes-c-class": {
+    name: "Mercedes-Benz Classe C Berline Exécutive",
+    subtitle:
+      "Berline exécutive noir brillant style AMG à calandre verticale pour arrivées VIP à Kigali et mariages",
+    description:
+      "Affirmez une présence distinguée à Kigali avec notre Mercedes-Benz Classe C (W205) noir brillant dotée d’une calandre à lamelles verticales, jantes alliage noires multibranches et habitacle inspiré de la Classe S. Son moteur 2.0L turbo essence couplé à la boîte automatique 9G-TRONIC et son coffre de 455 L répondent parfaitement aux dirigeants, dîners diplomatiques, événements au Kigali Convention Centre et cortèges nuptiaux.",
+    transmission: "Automatique (9G-TRONIC)",
+    fuelType: "Essence (2.0L Turbo)",
+    suitableUses: [
+      "Transferts VIP au Kigali Convention Centre et grands hôtels",
+      "Location de voiture nuptiale de luxe pour mariages & Gusaba",
+      "Prises en charge exécutives à l’aéroport (KGL)",
+      "Rendez-vous d’affaires et missions diplomatiques en ville",
+    ],
+    includedItems: [
+      "Préparation showroom noir brillant extérieur et cuir intérieur",
+      "Climatisation automatique bizone",
+      "Coordinateur dispatch VIP WhatsApp 24h/24 et 7j/7",
+    ],
+    excludedItems: [
+      "Carburant",
+      "Décoration florale personnalisée de mariage (en option)",
+    ],
+  },
+  "veh-dongfeng-vigo-ev": {
+    name: "Dongfeng Vigo SUV Électrique",
+    subtitle:
+      "SUV 100 % électrique noir zéro émission à signature LED, coffre 500 L et plus de 340 km d’autonomie",
+    description:
+      "Adoptez une mobilité moderne silencieuse avec le SUV crossover 100 % électrique Dongfeng Vigo (Nammi 06) noir. Conçu sur la plateforme EV Quantum S3 avec moteur électrique de 120–135 kW (jusqu’à 181 ch) et batterie LFP endurante (jusqu’à 340 km WLTP / 471 km CLTC), il allie feux verticaux à LED, double écran numérique épuré, empattement long de 2 715 mm et coffre spacieux de 500 L pour Kigali et le lac Kivu.",
+    transmission: "Automatique mono-rapport",
+    fuelType: "100 % Électrique (EV · Batterie LFP)",
+    suitableUses: [
+      "Déplacements exécutifs et diplomatiques zéro émission à Kigali",
+      "Transferts hôtel ultra-silencieux depuis l’aéroport KGL",
+      "Mobilité corporate et sommets écoresponsables",
+      "Trajets panoramiques silencieux à Kigali et vers le lac Kivu",
+    ],
+    includedItems: [
+      "Livré chargé et préparé en état showroom",
+      "Cockpit numérique à double écran et climatisation",
+      "Support dispatch EV et conseils de recharge 24h/24 et 7j/7",
+    ],
+    excludedItems: ["Recharge publique au-delà du niveau de remise"],
+  },
+  "veh-prado-250": {
+    name: "Toyota Land Cruiser Prado 250",
+    subtitle:
+      "Nouveau 4x4 héritage J250 noir brillant avec moteur 2.8L turbo-diesel, boîte 8 vitesses et 7 places",
+    description:
+      "Le tout nouveau Toyota Land Cruiser Prado série 250 noir brillant marie calandre héritage emblématique et projecteurs LED rectangulaires au raffinement de la plateforme TNGA-F. Doté du 2.8L D-4D turbo-diesel (204 ch, 500 Nm), boîte Direct Shift 8 vitesses, 4x4 permanente, Multi-Terrain Select, Crawl Control et 7 places sur 3 rangées, il brille autant sur les avenues de Kigali que sur les routes des Virunga.",
+    transmission: "Automatique (8 vitesses Direct Shift 4WD)",
+    fuelType: "Diesel (2.8L D-4D Turbo 4WD)",
+    suitableUses: [
+      "Transport de chefs de délégation et protocole VIP diplomatique",
+      "Cortèges de mariage et Gusaba haut de gamme",
+      "Voyages luxe vers les Volcans, Nyungwe et Akagera",
+      "Arrivées exécutives à l’aéroport de Kigali (KGL)",
+    ],
+    includedItems: [
+      "Finition noir brillant showroom et désinfection habitacle",
+      "Vérification complète 4x4 permanente et aides tout-terrain",
+      "Coordinateur dispatch exécutif dédié 24h/24 et 7j/7",
+    ],
+    excludedItems: [
+      "Carburant (livré avec relevé initial documenté)",
+      "Indemnité d’hébergement chauffeur sur trajets provinciaux de plusieurs jours",
+    ],
+  },
+  "veh-mercedes-v-class": {
+    name: "Mercedes-Benz Classe V Salon VIP",
+    subtitle:
+      "Monospace VIP ultra-luxe noir style Maybach 7 places avec fauteuils capitaine exécutifs et boîte 9G-TRONIC",
+    description:
+      "Conçu comme un véritable salon exécutif mobile, notre Mercedes-Benz Classe V (W447) noir brillant associe une calandre chromée style Maybach à lamelles verticales et jantes multibranches au moteur 2.0L bi-turbo diesel feutré (V250d/V300d, jusqu’à 237 ch / 500 Nm) avec boîte 9G-TRONIC. Fauteuils capitaine en cuir, configuration salon face-à-face, climatisation multizone et plus de 1 030 L de coffre subliment délégations VIP et mariages.",
+    transmission: "Automatique (9G-TRONIC)",
+    fuelType: "Diesel (2.0L Bi-Turbo V250d/V300d)",
+    suitableUses: [
+      "Délégations chefs d’État, célébrités et protocole diplomatique",
+      "Transport salon VIP pour mariés, familles et invités d’honneur",
+      "Transferts privés première classe à l’aéroport KGL",
+      "Réunions exécutives mobiles entre sites à Kigali",
+    ],
+    includedItems: [
+      "Préparation salon cuir niveau conciergerie",
+      "Climatisation arrière multizone et éclairage d’ambiance",
+      "Coordinateur dispatch protocole VIP dédié",
+    ],
+    excludedItems: [
+      "Carburant",
+      "Indemnité d’hébergement chauffeur hors Kigali sur plusieurs jours",
+    ],
+  },
+  "veh-hyundai-starex-black-fleet": {
+    name: "Flotte Noire Hyundai Grand Starex",
+    subtitle:
+      "Flotte coordonnée de vans exécutifs 11 places noir brillant pour hôtels, sommets et délégations",
+    description:
+      "Déployés à l’unité ou en convoi uniforme noir brillant, nos Hyundai Grand Starex (2.5L CRDi turbo-diesel) apportent une élégance coordonnée aux arrivées d’hôtels 5 étoiles, conférences internationales et navettes de mariage à Kigali. Chaque van accueille jusqu’à 11 passagers sur quatre rangées avec climatisation puissante multi-rangées, vitres teintées et grand espace bagages.",
+    transmission: "Automatique (5 vitesses)",
+    fuelType: "Diesel (2.5L CRDi Turbo)",
+    suitableUses: [
+      "Navettes d’hôtels synchronisées pour sommets et conférences",
+      "Convois noirs assortis pour mariages VIP et Gusaba",
+      "Transferts de groupes d’entreprises et délégations diplomatiques",
+      "Grandes arrivées aéroport avec nombreuses valises",
+    ],
+    includedItems: [
+      "Présentation uniforme noir brillant et désinfection complète",
+      "Coordination horaire et dispatch synchronisé multi-véhicules",
+      "Accompagnement expérimenté pour transport de groupes",
+    ],
+    excludedItems: [
+      "Carburant",
+      "Indemnité d’hébergement chauffeur sur trajets provinciaux de plusieurs jours",
+    ],
+  },
+  "veh-land-cruiser-300": {
+    name: "Toyota Land Cruiser 300 (V8)",
+    subtitle:
+      "4x4 exécutif phare noir brillant conçu pour le protocole VIP diplomatique, mariages et prestige partout au Rwanda",
+    description:
+      "Sommet du prestige Land Cruiser au Rwanda, notre Toyota Land Cruiser 300 noir brillant associe une présence chromée imposante, une motorisation bi-turbo silencieuse (jusqu’à 415 ch essence / 306 ch diesel 3.3L), une boîte automatique Direct Shift à 10 rapports et une transmission 4x4 permanente avec Multi-Terrain Select. Idéal pour délégations diplomatiques, sommets à Kigali et cortèges de mariage.",
+    transmission: "Automatique (10 vitesses Direct Shift 4WD)",
+    fuelType: "Diesel / Essence (Bi-Turbo 4WD)",
+    suitableUses: [
+      "Protocole diplomatique, ministériel et VIP",
+      "Voiture de tête de luxe pour mariages & Gusaba",
+      "Arrivées VIP à l’aéroport international de Kigali (KGL)",
+      "Voyages exécutifs en province et parcs nationaux",
+    ],
+    includedItems: [
+      "Préparation extérieure noir brillant et cuir état showroom",
+      "Support coordinateur dispatch VIP dédié 24h/24 et 7j/7",
+      "Motricité 4x4 permanente route et montagne",
+    ],
+    excludedItems: [
+      "Carburant (livré avec relevé initial documenté)",
+      "Hébergement chauffeur sur trajets provinciaux de plusieurs jours si applicable",
+    ],
+  },
+  "veh-kia-sorento-xm": {
+    name: "Kia Sorento (XM) SUV",
+    subtitle:
+      "Crossover monocoque 7 places noir brillant avec barres de toit, jantes alliage et coffre modulable de 531 à 2 052 L",
+    description:
+      "En finition noir brillant avec barres de toit argentées et jantes alliage anthracite, le Kia Sorento (XM) allie confort routier monocoque et polyvalence 7 places. Doté d’une motorisation 2.2L CRDi turbo-diesel ou 2.4L/3.5L essence avec boîte automatique Sportmatic 6 rapports, il offre 531 L de coffre derrière la 2e rangée (extensible à 2 052 L à plat) pour familles, diaspora et trajets en province.",
+    transmission: "Automatique (6 vitesses Sportmatic)",
+    fuelType: "Diesel / Essence",
+    suitableUses: [
+      "Arrivées familiales de la diaspora et transferts aéroport KGL",
+      "Trajets confort Kigali – lac Kivu et Musanze",
+      "Déplacements quotidiens affaires et ONG à Kigali",
+      "Configuration modulable 5 à 7 passagers avec bagages",
+    ],
+    includedItems: [
+      "Inspection mécanique et sécurité complète avant remise",
+      "Intérieur 3 rangées nettoyé et climatisation fraîche",
+      "Ligne de support dispatch Kigali 24h/24 et 7j/7",
+    ],
+    excludedItems: ["Carburant"],
+  },
   "veh-toyota-hilux-4x4": {
     name: "Toyota Hilux Double Cabine 4x4",
     subtitle:
@@ -493,7 +731,7 @@ const FR_SERVICE_VISUALS: Record<string, ServiceVisualTranslation> = {
     fleetTag: "SUV · Berlines · 4x4",
     highlights: [
       "Trajets à Kigali et dans tout le pays",
-      "Véhicules contrôlés & contrats transparents",
+      "Chauffeurs locaux vérifiés disponibles en option",
     ],
   },
   "airport-transfer": {
@@ -532,6 +770,24 @@ const FR_SERVICE_VISUALS: Record<string, ServiceVisualTranslation> = {
       "Coordinateur dispatch dédié",
     ],
   },
+  "chauffeur-service": {
+    alt: "Chauffeur rwandais vérifié en uniforme devant un SUV exécutif noir brillant à Kigali",
+    badge: "Chauffeurs vérifiés",
+    fleetTag: "Contrôlés · Licenciés",
+    highlights: [
+      "Chauffeurs rwandais licenciés et contrôlés",
+      "Protocole bilingue français, anglais & kinyarwanda",
+    ],
+  },
+  apartments: {
+    alt: "Salon d’appartement meublé lumineux et moderne à Kigali avec vue sur les collines verdoyantes",
+    badge: "Séjours meublés à Kigali",
+    fleetTag: "Courts & longs séjours · Prêts à vivre",
+    highlights: [
+      "Appartements propres et entièrement équipés à Kigali",
+      "Association fluide avec accueil KGL & chauffeur vérifié",
+    ],
+  },
   fallback: {
     alt: "Véhicule de transport terrestre Travel Rwanda",
     badge: "Service de transport",
@@ -544,6 +800,66 @@ const FR_SERVICE_VISUALS: Record<string, ServiceVisualTranslation> = {
 };
 
 const FR_ASSET_SLOTS: Record<string, AssetSlotTranslation> = {
+  "fleet-safari-78": {
+    title: "Toyota Land Cruiser 78 Safari 4x4",
+    alt: "Toyota Land Cruiser 78 Safari 4x4 vert olive avec toit relevable panoramique et touristes devant un lac au Rwanda",
+    description:
+      "Photo extérieure principale du Toyota Land Cruiser 78 Safari 4x4 à toit relevable.",
+  },
+  "fleet-rav4-xle-hybrid": {
+    title: "Toyota RAV4 XLE Hybride",
+    alt: "Toyota RAV4 XLE Hybride AWD Blanc Nacré roulant à travers les collines verdoyantes du Rwanda",
+    description:
+      "Photo extérieure principale du Toyota RAV4 XLE Hybride AWD Blanc Nacré.",
+  },
+  "fleet-starex-silver": {
+    title: "Van Hyundai Grand Starex Argent",
+    alt: "Paire de vans passagers Hyundai Grand Starex argent porte coulissante ouverte devant un lodge des Virunga",
+    description:
+      "Photo extérieure principale des vans de tourisme Hyundai Grand Starex argent.",
+  },
+  "fleet-mercedes-c-class": {
+    title: "Mercedes-Benz Classe C Berline Exécutive",
+    alt: "Mercedes-Benz Classe C berline exécutive noir brillant devant le Kigali Convention Centre illuminé au crépuscule",
+    description:
+      "Photo extérieure principale de la Mercedes-Benz Classe C noire à Kigali.",
+  },
+  "fleet-dongfeng-vigo-ev": {
+    title: "Dongfeng Vigo SUV Électrique",
+    alt: "SUV 100 % électrique Dongfeng Vigo noir avec barre lumineuse LED au bord du lac Kivu au coucher du soleil",
+    description:
+      "Photo extérieure principale du SUV électrique Dongfeng Vigo (Nammi 06) noir.",
+  },
+  "fleet-prado-250": {
+    title: "Toyota Land Cruiser Prado 250",
+    alt: "Toyota Land Cruiser Prado série 250 4x4 noir brillant face aux volcans brumeux du Rwanda",
+    description:
+      "Photo extérieure principale du Toyota Land Cruiser Prado série 250 noir.",
+  },
+  "fleet-mercedes-v-class": {
+    title: "Mercedes-Benz Classe V Salon VIP",
+    alt: "Monospace exécutif Mercedes-Benz Classe V Salon VIP noir brillant à calandre style Maybach sur une avenue de Kigali",
+    description:
+      "Photo extérieure principale du Mercedes-Benz Classe V Salon VIP noir.",
+  },
+  "fleet-starex-black-fleet": {
+    title: "Flotte Noire Hyundai Grand Starex",
+    alt: "Flotte coordonnée de vans exécutifs Hyundai Grand Starex noir brillant devant un hôtel de luxe à Kigali au crépuscule",
+    description:
+      "Photo extérieure principale de la flotte noire Hyundai Grand Starex pour groupes.",
+  },
+  "fleet-land-cruiser-300": {
+    title: "Toyota Land Cruiser 300 (V8)",
+    alt: "Toyota Land Cruiser 300 (V8) 4x4 exécutif noir brillant TravelRwanda au coucher du soleil",
+    description:
+      "Photo extérieure principale du Toyota Land Cruiser 300 (V8) VIP noir brillant.",
+  },
+  "fleet-kia-sorento-xm": {
+    title: "Kia Sorento (XM) SUV 7 places",
+    alt: "Kia Sorento (XM) SUV 7 places noir brillant surplombant les collines brumeuses du Rwanda",
+    description:
+      "Photo extérieure principale du Kia Sorento (XM) noir sur une route panoramique au Rwanda.",
+  },
   "brand-logo": {
     title: "Logo officiel de la marque",
     alt: "Travel Rwanda — Services de transport",
@@ -604,6 +920,18 @@ const FR_ASSET_SLOTS: Record<string, AssetSlotTranslation> = {
     alt: "Flotte de bus Toyota Coaster blancs pour conférences et entreprises",
     description:
       "Image principale du service Transport d’entreprise & événements.",
+  },
+  "service-chauffeur-service": {
+    title: "Chauffeurs vérifiés & Service chauffeur",
+    alt: "Chauffeur rwandais vérifié devant un SUV exécutif noir à Kigali",
+    description:
+      "Image principale du service Chauffeurs vérifiés & Service chauffeur.",
+  },
+  "service-apartments": {
+    title: "Appartements meublés & Séjours",
+    alt: "Salon d’appartement meublé moderne à Kigali avec vue sur les collines",
+    description:
+      "Image principale du service Appartements meublés & Séjours.",
   },
   "fleet-hilux-4x4": {
     title: "Toyota Hilux Double Cabine 4x4",

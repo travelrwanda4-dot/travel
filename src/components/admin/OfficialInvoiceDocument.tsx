@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { InvoiceRecord, COMPANY_INVOICE_DETAILS } from "@/lib/seed-data";
+import { formatOfficialServiceLabel } from "./AdminServiceBadge";
 import { Car, Building2, CreditCard, MapPin, Phone, Mail, Plane } from "lucide-react";
 
 interface Props {
@@ -223,21 +224,31 @@ export function OfficialInvoiceDocument({
         <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-2">
           <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#0F284E]">
-              Journey Logistics & Fleet Voucher
+              {invoice.serviceType === "apartments"
+                ? "Apartment Stay & Service Voucher"
+                : "Journey Logistics & Fleet Voucher"}
             </span>
-            <Car className="h-3.5 w-3.5 text-[#0F284E]" />
+            {invoice.serviceType === "apartments" ? (
+              <Building2 className="h-3.5 w-3.5 text-amber-600" />
+            ) : (
+              <Car className="h-3.5 w-3.5 text-[#0F284E]" />
+            )}
           </div>
 
           <div className="space-y-1.5 text-[11px]">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-slate-500">Service Category:</span>
-              <span className="font-bold text-[#0F284E] capitalize">
-                {(invoice.serviceType || "Car Rental").replace(/-/g, " ")}
+              <span className="font-bold text-[#0F284E] text-right">
+                {formatOfficialServiceLabel(invoice.serviceType)}
               </span>
             </div>
 
             <div className="flex items-start justify-between gap-2">
-              <span className="text-slate-500 shrink-0">Pickup:</span>
+              <span className="text-slate-500 shrink-0">
+                {invoice.serviceType === "apartments"
+                  ? "Area / Location:"
+                  : "Pickup:"}
+              </span>
               <span className="font-medium text-right text-slate-900">
                 {invoice.pickupLocation || "Kigali International Airport (KGL)"}
               </span>
@@ -245,7 +256,11 @@ export function OfficialInvoiceDocument({
 
             {invoice.dropoffLocation && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-slate-500 shrink-0">Destination:</span>
+                <span className="text-slate-500 shrink-0">
+                  {invoice.serviceType === "apartments"
+                    ? "Preferences:"
+                    : "Destination:"}
+                </span>
                 <span className="font-medium text-right text-slate-900">
                   {invoice.dropoffLocation}
                 </span>
@@ -254,7 +269,11 @@ export function OfficialInvoiceDocument({
 
             {invoice.pickupDate && (
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Schedule:</span>
+                <span className="text-slate-500">
+                  {invoice.serviceType === "apartments"
+                    ? "Check-in:"
+                    : "Schedule:"}
+                </span>
                 <span className="font-mono font-semibold text-[#0F284E]">
                   {invoice.pickupDate}{" "}
                   {invoice.pickupTime ? `at ${invoice.pickupTime}` : ""}

@@ -1,10 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { SiteSettings, ServiceItem } from "@/lib/seed-data";
 import { useI18n } from "@/components/i18n/LocaleProvider";
-import { localizeService } from "@/lib/i18n/catalog";
+import { localizeService, localizeServiceVisual } from "@/lib/i18n/catalog";
+import { getServiceVisual } from "@/lib/service-visuals";
+import { AdminServiceBadge } from "./AdminServiceBadge";
 import { AdminToast, useAdminToast, useSyncedState } from "./AdminUi";
 import {
   Save,
@@ -16,6 +20,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Globe,
+  ExternalLink,
 } from "lucide-react";
 
 interface SystemStatus {
@@ -356,51 +361,134 @@ export function AdminSettingsClient({
         </div>
       </form>
 
-      {/* Services Management */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
-        <div className="border-b border-slate-100 pb-3">
-          <h3 className="font-display text-lg font-bold text-[#0F284E]">
-            {dict.admin.settingsPage.serviceCatalogueTitle}
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {dict.admin.settingsPage.serviceCatalogueDesc}
-          </p>
+      {/* Services Management — Visual Service Catalogue Grid */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h3 className="font-display text-lg font-bold text-[#0F284E]">
+              {dict.admin.settingsPage.serviceCatalogueTitle}
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {dict.admin.settingsPage.serviceCatalogueDesc}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {services.filter((s) => s.isEnabled).length}{" "}
+              {dict.admin.settingsPage.published}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-[11px] font-bold text-slate-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+              {services.filter((s) => !s.isEnabled).length}{" "}
+              {dict.admin.settingsPage.unpublishedDraft}
+            </span>
+          </div>
         </div>
 
-        <div className="space-y-2.5">
-          {services.map((rawSrv) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {services.map((rawSrv, idx) => {
             const srv = localizeService(rawSrv, locale);
+            const visual = localizeServiceVisual(
+              getServiceVisual(srv.slug, idx),
+              srv.slug,
+              locale
+            );
             const isToggling = togglingServiceId === srv.id;
             return (
               <div
                 key={srv.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 text-xs hover:bg-slate-50 transition-colors"
+                className={`group flex flex-col justify-between overflow-hidden rounded-2xl border transition-all ${
+                  srv.isEnabled
+                    ? "border-slate-200 bg-white hover:border-[#0F284E]/35 shadow-2xs hover:shadow-md"
+                    : "border-slate-200/80 bg-slate-50/70 opacity-85"
+                }`}
               >
-                <div className="min-w-0">
-                  <strong className="text-[#0F284E] font-bold block">
-                    {srv.name}
-                  </strong>
-                  <p className="text-slate-500 text-[11px] mt-0.5">
-                    {srv.shortSummary}
-                  </p>
+                {/* Top Tri-Color Hairline */}
+                <div className="h-1 w-full flex">
+                  <div
+                    className={`w-[40%] ${srv.isEnabled ? "bg-[#0F284E]" : "bg-slate-300"}`}
+                  />
+                  <div
+                    className={`w-[35%] ${srv.isEnabled ? "bg-[#063726]" : "bg-slate-200"}`}
+                  />
+                  <div
+                    className={`w-[25%] ${srv.isEnabled ? "bg-[#FACC15]" : "bg-slate-300"}`}
+                  />
                 </div>
-                <button
-                  type="button"
-                  disabled={isToggling}
-                  onClick={() => handleToggleService(srv.id, srv.isEnabled)}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 font-bold text-[11px] shrink-0 transition-colors cursor-pointer disabled:opacity-50 border ${
-                    srv.isEnabled
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
-                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {isToggling && <Loader2 className="h-3 w-3 animate-spin" />}
-                  <span>
-                    {srv.isEnabled
-                      ? dict.admin.settingsPage.published
-                      : dict.admin.settingsPage.unpublishedDraft}
-                  </span>
-                </button>
+
+                <div className="p-4 flex gap-3.5 items-start">
+                  {/* Thumbnail */}
+                  <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-[#091A34] ring-1 ring-black/5">
+                    <Image
+                      src={visual.image}
+                      alt={visual.alt}
+                      fill
+                      placeholder="blur"
+                      sizes="112px"
+                      className={`object-cover object-center transition-transform duration-500 group-hover:scale-105 ${
+                        srv.isEnabled ? "" : "grayscale opacity-70"
+                      }`}
+                    />
+                  </div>
+
+                  {/* Copy */}
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <AdminServiceBadge
+                        serviceType={srv.slug}
+                        label={visual.badge}
+                        size="xs"
+                      />
+                    </div>
+                    <strong className="text-sm font-extrabold text-[#0F284E] block leading-snug">
+                      {srv.name}
+                    </strong>
+                    <p className="text-slate-500 text-[11px] leading-relaxed line-clamp-2">
+                      {srv.shortSummary}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Footer Controls */}
+                <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={() => handleToggleService(srv.id, srv.isEnabled)}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50 border ${
+                      srv.isEnabled
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {isToggling ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          srv.isEnabled ? "bg-emerald-500" : "bg-slate-400"
+                        }`}
+                      />
+                    )}
+                    <span>
+                      {srv.isEnabled
+                        ? dict.admin.settingsPage.published
+                        : dict.admin.settingsPage.unpublishedDraft}
+                    </span>
+                  </button>
+
+                  {srv.isEnabled && (
+                    <Link
+                      href={`/services/${srv.slug}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F284E] hover:text-[#063726] transition-colors"
+                    >
+                      <span>{fr ? "Aperçu public" : "Preview live"}</span>
+                      <ExternalLink className="h-3 w-3 text-[#FACC15]" />
+                    </Link>
+                  )}
+                </div>
               </div>
             );
           })}

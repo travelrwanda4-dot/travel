@@ -9,10 +9,14 @@ import { PlaceholderImage } from "@/components/ui/PlaceholderImage";
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarCheck,
   Check,
   Eye,
+  Home,
+  MapPin,
   MessageSquare,
   ShieldCheck,
+  UserCheck,
 } from "lucide-react";
 import { getServerDictionary } from "@/lib/i18n/server";
 import {
@@ -66,8 +70,21 @@ export default async function ServiceDetailPage({ params }: Props) {
     locale
   );
   const matchingVehicles = publishedVehicles
-    .filter((v) => v.confirmedServices.includes(service.slug))
+    .filter((v) =>
+      service.slug === "chauffeur-service"
+        ? v.confirmedServices.some((s) =>
+            [
+              "chauffeur-service",
+              "car-rental",
+              "airport-transfer",
+              "corporate-transport",
+            ].includes(s)
+          )
+        : v.confirmedServices.includes(service.slug)
+    )
     .map((v) => localizeVehicle(v, locale));
+  const isApartmentService = service.slug === "apartments";
+  const apartmentIcons = [Home, MapPin, UserCheck, CalendarCheck];
 
   const waText = encodeURIComponent(
     `${dict.serviceDetail.whatsappGreetingPrefix}${service.name}.`
@@ -103,7 +120,7 @@ export default async function ServiceDetailPage({ params }: Props) {
               <div className="inline-flex items-center gap-2 rounded-full border border-[#FACC15]/45 bg-[#042419]/85 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FACC15]">
                 <span className="h-2 w-2 rounded-full bg-[#10B981]" />
                 <span>
-                  0{serviceIndex + 1} · {visual.badge}
+                  {String(serviceIndex + 1).padStart(2, "0")} · {visual.badge}
                 </span>
               </div>
 
@@ -183,103 +200,188 @@ export default async function ServiceDetailPage({ params }: Props) {
         </div>
       </section>
 
-      {/* 2. RECOMMENDED FLEET FOR THIS SERVICE */}
-      <section className="py-14 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 border-b border-[#E2E8F0] pb-6">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#063726]/10 border border-[#063726]/20 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#063726]">
-              <span className="h-2 w-2 rounded-full bg-[#059669]" />
-              {dict.serviceDetail.matchedFleetBadge}
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F284E] mt-2">
-              {dict.serviceDetail.vehiclesAvailablePrefix}
-              {service.name}
-            </h2>
-          </div>
-
-          <Link
-            href="/services"
-            className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F284E] hover:text-[#063726] transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4 text-[#FACC15]" />
-            <span>{dict.serviceDetail.backToAllServices}</span>
-          </Link>
-        </div>
-
-        {matchingVehicles.length === 0 ? (
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center">
-            <p className="text-sm font-semibold text-[#475569]">
-              {dict.serviceDetail.fallbackNotice}
-            </p>
-            <Link
-              href={`/plan-your-journey?service=${service.slug}`}
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#FACC15] px-6 py-3 text-xs font-extrabold uppercase tracking-wider text-[#091A34]"
-            >
-              <span>
-                {dict.serviceDetail.bookPrefix}
-                {service.name}
+      {/* 2. APARTMENT HIGHLIGHTS OR RECOMMENDED FLEET FOR THIS SERVICE */}
+      {isApartmentService ? (
+        <section className="py-14 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 border-b border-[#E2E8F0] pb-6">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#063726]/10 border border-[#063726]/20 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#063726]">
+                <span className="h-2 w-2 rounded-full bg-[#059669]" />
+                {dict.serviceDetail.apartmentsSection.badge}
               </span>
-              <ArrowRight className="h-4 w-4" />
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F284E] mt-2">
+                {dict.serviceDetail.apartmentsSection.title}
+              </h2>
+              <p className="mt-2 text-sm sm:text-base text-[#475569] max-w-2xl">
+                {dict.serviceDetail.apartmentsSection.subtitle}
+              </p>
+            </div>
+
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F284E] hover:text-[#063726] transition-colors shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4 text-[#FACC15]" />
+              <span>{dict.serviceDetail.backToAllServices}</span>
             </Link>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-            {matchingVehicles.map((vehicle) => (
-              <article
-                key={vehicle.id}
-                className="group flex flex-col justify-between rounded-[24px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#063726] hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-              >
-                <div className="h-1.5 w-full flex">
-                  <div className="w-[40%] bg-[#0F284E]" />
-                  <div className="w-[35%] bg-[#063726]" />
-                  <div className="w-[25%] bg-[#FACC15]" />
-                </div>
 
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+            {dict.serviceDetail.apartmentsSection.features.map((feat, idx) => {
+              const FeatIcon = apartmentIcons[idx] ?? Home;
+              const isNavy = idx % 2 === 0;
+              return (
+                <div
+                  key={feat.title}
+                  className="rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-7 shadow-xs hover:border-[#063726] hover:shadow-md transition-all flex items-start gap-4"
+                >
+                  <div
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[#FACC15] shadow-xs ${
+                      isNavy ? "bg-[#0F284E]" : "bg-[#063726]"
+                    }`}
+                  >
+                    <FeatIcon className="h-5 w-5" />
+                  </div>
                   <div>
-                    <div className="overflow-hidden rounded-2xl">
-                      <PlaceholderImage
-                        slotId={vehicle.imageUrl || vehicle.primaryAssetSlot}
-                        aspectRatioClass="aspect-[3/2]"
-                        className="group-hover:scale-105 transition-transform duration-500 bg-[#F1F5F9]"
-                        showDetails={false}
-                      />
-                    </div>
-
-                    <div className="pt-4 pb-3.5 min-h-[3.75rem] flex items-center justify-between gap-2">
-                      <h3 className="text-[17px] font-extrabold tracking-tight text-[#0F284E] leading-snug">
-                        {vehicle.name}
-                      </h3>
-                      {vehicle.passengerCapacity && (
-                        <span className="shrink-0 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-1 text-[10px] font-extrabold text-[#063726]">
-                          {vehicle.passengerCapacity} {dict.common.seatsLabel}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 pt-3.5 border-t border-[#E2E8F0]">
-                    <Link
-                      href={`/fleet/${vehicle.slug}`}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#063726] px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-white transition-all"
-                    >
-                      <Eye className="h-3.5 w-3.5 text-[#FACC15]" />
-                      <span>{dict.common.view}</span>
-                    </Link>
-                    <Link
-                      href={`/plan-your-journey?service=${service.slug}&vehicle=${vehicle.slug}`}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] px-3 py-3 text-xs font-black uppercase tracking-wider text-[#091A34] transition-all"
-                    >
-                      <span>{dict.common.book}</span>
-                      <ArrowRight className="h-3.5 w-3.5 stroke-[3]" />
-                    </Link>
+                    <h3 className="text-lg font-extrabold text-[#0F284E] tracking-tight">
+                      {feat.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-[#475569] leading-relaxed">
+                      {feat.description}
+                    </p>
                   </div>
                 </div>
-              </article>
-            ))}
+              );
+            })}
           </div>
-        )}
-      </section>
+
+          <div className="rounded-3xl bg-gradient-to-br from-[#061226] via-[#0F284E] to-[#063726] border border-[#10B981]/30 p-7 sm:p-10 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xl">
+            <div className="max-w-2xl space-y-2">
+              <h3 className="text-2xl font-extrabold tracking-tight text-white">
+                {dict.serviceDetail.apartmentsSection.ctaTitle}
+              </h3>
+              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                {dict.serviceDetail.apartmentsSection.ctaBody}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3.5 shrink-0">
+              <Link
+                href={`/plan-your-journey?service=${service.slug}`}
+                className="group inline-flex items-center gap-2.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] px-6 py-3.5 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#091A34] shadow-lg transition-all"
+              >
+                <span>{dict.serviceDetail.apartmentsSection.ctaBook}</span>
+                <ArrowRight className="h-4 w-4 stroke-[3] transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <a
+                href={`https://wa.me/250784129579?text=${waText}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#059669] px-6 py-3.5 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white shadow-md transition-all"
+              >
+                <MessageSquare className="h-4 w-4" />
+                <span>{dict.serviceDetail.apartmentsSection.ctaWhatsapp}</span>
+              </a>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="py-14 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 border-b border-[#E2E8F0] pb-6">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#063726]/10 border border-[#063726]/20 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#063726]">
+                <span className="h-2 w-2 rounded-full bg-[#059669]" />
+                {dict.serviceDetail.matchedFleetBadge}
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F284E] mt-2">
+                {dict.serviceDetail.vehiclesAvailablePrefix}
+                {service.name}
+              </h2>
+            </div>
+
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F284E] hover:text-[#063726] transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4 text-[#FACC15]" />
+              <span>{dict.serviceDetail.backToAllServices}</span>
+            </Link>
+          </div>
+
+          {matchingVehicles.length === 0 ? (
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center">
+              <p className="text-sm font-semibold text-[#475569]">
+                {dict.serviceDetail.fallbackNotice}
+              </p>
+              <Link
+                href={`/plan-your-journey?service=${service.slug}`}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#FACC15] px-6 py-3 text-xs font-extrabold uppercase tracking-wider text-[#091A34]"
+              >
+                <span>
+                  {dict.serviceDetail.bookPrefix}
+                  {service.name}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+              {matchingVehicles.map((vehicle) => (
+                <article
+                  key={vehicle.id}
+                  className="group flex flex-col justify-between rounded-[24px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#063726] hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                >
+                  <div className="h-1.5 w-full flex">
+                    <div className="w-[40%] bg-[#0F284E]" />
+                    <div className="w-[35%] bg-[#063726]" />
+                    <div className="w-[25%] bg-[#FACC15]" />
+                  </div>
+
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="overflow-hidden rounded-2xl">
+                        <PlaceholderImage
+                          slotId={vehicle.imageUrl || vehicle.primaryAssetSlot}
+                          aspectRatioClass="aspect-[3/2]"
+                          className="group-hover:scale-105 transition-transform duration-500 bg-[#F1F5F9]"
+                          showDetails={false}
+                        />
+                      </div>
+
+                      <div className="pt-4 pb-3.5 min-h-[3.75rem] flex items-center justify-between gap-2">
+                        <h3 className="text-[17px] font-extrabold tracking-tight text-[#0F284E] leading-snug">
+                          {vehicle.name}
+                        </h3>
+                        {vehicle.passengerCapacity && (
+                          <span className="shrink-0 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-1 text-[10px] font-extrabold text-[#063726]">
+                            {vehicle.passengerCapacity} {dict.common.seatsLabel}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 pt-3.5 border-t border-[#E2E8F0]">
+                      <Link
+                        href={`/fleet/${vehicle.slug}`}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F284E] hover:bg-[#063726] px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-white transition-all"
+                      >
+                        <Eye className="h-3.5 w-3.5 text-[#FACC15]" />
+                        <span>{dict.common.view}</span>
+                      </Link>
+                      <Link
+                        href={`/plan-your-journey?service=${service.slug}&vehicle=${vehicle.slug}`}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] px-3 py-3 text-xs font-black uppercase tracking-wider text-[#091A34] transition-all"
+                      >
+                        <span>{dict.common.book}</span>
+                        <ArrowRight className="h-3.5 w-3.5 stroke-[3]" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

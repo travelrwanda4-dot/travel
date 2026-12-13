@@ -5,6 +5,8 @@ import manypImg from "../../public/manyp.png";
 import hiaceImg from "../../public/hiace.png";
 import coastersImg from "../../public/coasters.png";
 import suvImg from "../../public/suv.png";
+import vettedDriverImg from "../../public/vetted-driver.png";
+import apartmentImg from "../../public/apartment.png";
 
 export interface ServiceVisual {
   image: StaticImageData;
@@ -25,7 +27,7 @@ const SERVICE_VISUALS_BY_SLUG: Record<string, ServiceVisual> = {
     fleetTag: "SUVs · Sedans · 4x4",
     highlights: [
       "Kigali city & upcountry routes",
-      "Inspected vehicles & clear agreements",
+      "Optional vetted local drivers available",
     ],
     accentTone: "navy",
   },
@@ -77,6 +79,30 @@ const SERVICE_VISUALS_BY_SLUG: Record<string, ServiceVisual> = {
     ],
     accentTone: "navy",
   },
+  "chauffeur-service": {
+    image: vettedDriverImg,
+    publicPath: "/vetted-driver.png",
+    alt: "Vetted Rwandan chauffeur standing beside a spotless gloss-black executive SUV in Kigali",
+    badge: "Vetted Chauffeurs",
+    fleetTag: "Background-Checked · Licensed",
+    highlights: [
+      "Thoroughly vetted, licensed Rwandan drivers",
+      "English, French & Kinyarwanda fluent protocol",
+    ],
+    accentTone: "green",
+  },
+  apartments: {
+    image: apartmentImg,
+    publicPath: "/apartment.png",
+    alt: "Bright, modern furnished apartment living room overlooking green Kigali hills",
+    badge: "Kigali Furnished Stays",
+    fleetTag: "Short & Long Stays · Move-In Ready",
+    highlights: [
+      "Clean, fully furnished Kigali apartments",
+      "Seamless pairing with KGL pickup & vetted driver",
+    ],
+    accentTone: "navy",
+  },
 };
 
 const ORDERED_VISUALS: ServiceVisual[] = [
@@ -85,6 +111,8 @@ const ORDERED_VISUALS: ServiceVisual[] = [
   SERVICE_VISUALS_BY_SLUG["wedding-event"],
   SERVICE_VISUALS_BY_SLUG["group-transport"],
   SERVICE_VISUALS_BY_SLUG["corporate-transport"],
+  SERVICE_VISUALS_BY_SLUG["chauffeur-service"],
+  SERVICE_VISUALS_BY_SLUG["apartments"],
 ];
 
 export function getServiceVisual(slug: string, index = 0): ServiceVisual {

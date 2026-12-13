@@ -14,6 +14,8 @@ import {
   Users,
   MessageSquare,
   Globe,
+  UserCheck,
+  Building2,
 } from "lucide-react";
 import type { StaticImageData } from "next/image";
 import coasterImg from "../../public/1p.png";
@@ -45,6 +47,16 @@ const STATIC_SHOWCASE_IMAGES: Record<string, StaticImageData> = {
 };
 
 const CURATED_FALLBACK_ORDER = [
+  "veh-land-cruiser-safari-78",
+  "veh-toyota-rav4-xle-hybrid",
+  "veh-hyundai-starex-silver",
+  "veh-mercedes-c-class",
+  "veh-dongfeng-vigo-ev",
+  "veh-prado-250",
+  "veh-mercedes-v-class",
+  "veh-hyundai-starex-black-fleet",
+  "veh-land-cruiser-300",
+  "veh-kia-sorento-xm",
   "veh-toyota-hilux-4x4",
   "veh-yutong-54-coach",
   "veh-kia-k5-hybrid",
@@ -112,18 +124,27 @@ export default async function HomePage() {
       alt: slot.alt || localized.name,
     };
   });
-  const homeServiceSlugs = ["car-rental", "airport-transfer", "corporate-transport"];
+  const homeServiceSlugs = [
+    "car-rental",
+    "airport-transfer",
+    "chauffeur-service",
+    "apartments",
+    "wedding-event",
+    "corporate-transport",
+  ];
   const featuredServices = homeServiceSlugs
     .map((slug) => allEnabledServices.find((srv) => srv.slug === slug))
     .filter((srv): srv is NonNullable<typeof srv> => Boolean(srv));
   const services =
-    featuredServices.length > 0 ? featuredServices : allEnabledServices.slice(0, 3);
+    featuredServices.length > 0 ? featuredServices : allEnabledServices.slice(0, 6);
 
   const featureIcons = [
     { Icon: Plane, bg: "bg-[#0F284E]" },
-    { Icon: Sparkles, bg: "bg-[#063726]" },
+    { Icon: Car, bg: "bg-[#063726]" },
+    { Icon: UserCheck, bg: "bg-[#0F284E]" },
+    { Icon: Building2, bg: "bg-[#063726]" },
+    { Icon: Sparkles, bg: "bg-[#0F284E]" },
     { Icon: CalendarCheck, bg: "bg-[#063726]" },
-    { Icon: Car, bg: "bg-[#0F284E]" },
   ];
 
   const capabilityIcons = [Users, PlaneLanding, MessageSquare];

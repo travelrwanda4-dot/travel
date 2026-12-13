@@ -83,7 +83,7 @@ function createEmptyForm(): VehicleFormState {
     subtitle: "",
     description: "",
     categoryIds: ["cat-suv"],
-    confirmedServices: ["car-rental", "airport-transfer"],
+    confirmedServices: ["car-rental", "airport-transfer", "chauffeur-service"],
     passengerCapacity: "5",
     luggageCapacity: "3",
     transmission: "Automatic",
@@ -1258,7 +1258,7 @@ export function AdminFleetClient({
             </label>
             <div className="flex flex-wrap gap-2">
               {services
-                .filter((s) => !s.requiresOwnerConfirmation)
+                .filter((s) => !s.requiresOwnerConfirmation && s.slug !== "apartments")
                 .map((srv) => {
                   const checked = form.confirmedServices.includes(srv.slug);
                   const localizedSrv = localizeService(srv, locale);

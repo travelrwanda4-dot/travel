@@ -14,6 +14,7 @@ import { useI18n } from "@/components/i18n/LocaleProvider";
 import { getServiceLabelBySlug } from "@/lib/i18n";
 import { localizeVehicle } from "@/lib/i18n/catalog";
 import { InvoiceModal } from "./InvoiceModal";
+import { AdminServiceBadge } from "./AdminServiceBadge";
 import {
   AdminToast,
   ConfirmDialog,
@@ -92,6 +93,7 @@ export function EnquiryDetailClient({
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   const [editDetails, setEditDetails] = useState({
+    serviceType: initialEnquiry.serviceType,
     customerName: initialEnquiry.customerName,
     customerPhone: initialEnquiry.customerPhone,
     customerEmail: initialEnquiry.customerEmail,
@@ -157,6 +159,7 @@ export function EnquiryDetailClient({
 
   const openEditDetails = () => {
     setEditDetails({
+      serviceType: enquiry.serviceType,
       customerName: enquiry.customerName,
       customerPhone: enquiry.customerPhone,
       customerEmail: enquiry.customerEmail,
@@ -180,6 +183,7 @@ export function EnquiryDetailClient({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          serviceType: editDetails.serviceType,
           customerName: editDetails.customerName.trim(),
           customerPhone: editDetails.customerPhone.trim(),
           customerEmail: editDetails.customerEmail.trim(),
@@ -641,10 +645,52 @@ export function EnquiryDetailClient({
                 </div>
               </div>
 
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  {ed.serviceType}
+                </label>
+                <select
+                  value={editDetails.serviceType}
+                  onChange={(e) =>
+                    setEditDetails({
+                      ...editDetails,
+                      serviceType: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
+                >
+                  <option value="car-rental">
+                    {dict.admin.bookingsDashboard.filters.serviceOptions.carRental}
+                  </option>
+                  <option value="airport-transfer">
+                    {dict.admin.bookingsDashboard.filters.serviceOptions.airportTransfer}
+                  </option>
+                  <option value="chauffeur-service">
+                    {dict.admin.bookingsDashboard.filters.serviceOptions.chauffeurService}
+                  </option>
+                  <option value="apartments">
+                    {dict.admin.bookingsDashboard.filters.serviceOptions.apartments}
+                  </option>
+                  <option value="wedding-event">
+                    {dict.admin.bookingsDashboard.filters.serviceOptions.weddingEvent}
+                  </option>
+                  <option value="group-transport">
+                    {dict.admin.bookingsDashboard.filters.serviceOptions.groupTransport}
+                  </option>
+                  <option value="corporate-transport">
+                    {dict.admin.bookingsDashboard.filters.serviceOptions.corporateTransport}
+                  </option>
+                </select>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
-                    {ed.pickupLocation} *
+                    {editDetails.serviceType === "apartments"
+                      ? fr
+                        ? "Quartier / Appartement *"
+                        : "Preferred Area / Apartment *"
+                      : `${ed.pickupLocation} *`}
                   </label>
                   <input
                     type="text"
@@ -876,11 +922,21 @@ export function EnquiryDetailClient({
                 )}
               </div>
 
-              {/* Card 2: Journey Logistics */}
+              {/* Card 2: Journey / Stay Logistics */}
               <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
-                <h3 className="font-display text-lg font-bold text-[#0F284E] border-b border-slate-100 pb-3">
-                  {ed.journeyLogisticsTitle}
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <h3 className="font-display text-lg font-bold text-[#0F284E]">
+                    {enquiry.serviceType === "apartments"
+                      ? fr
+                        ? "Détails du séjour & arrivée"
+                        : "Apartment Stay & Arrival Details"
+                      : ed.journeyLogisticsTitle}
+                  </h3>
+                  <AdminServiceBadge
+                    serviceType={enquiry.serviceType}
+                    label={getServiceLabelBySlug(enquiry.serviceType, dict)}
+                  />
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
@@ -894,18 +950,30 @@ export function EnquiryDetailClient({
 
                   <div>
                     <span className="text-slate-400 uppercase font-bold block text-[10px]">
-                      {ed.passengers}
+                      {enquiry.serviceType === "apartments"
+                        ? fr
+                          ? "Occupants"
+                          : "Guests"
+                        : ed.passengers}
                     </span>
                     <span className="text-sm font-bold text-slate-900">
                       {enquiry.passengerCount}
-                      {ed.personsSuffix}
+                      {enquiry.serviceType === "apartments"
+                        ? fr
+                          ? " personne(s)"
+                          : " guest(s)"
+                        : ed.personsSuffix}
                     </span>
                   </div>
 
                   <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
                     <span className="text-slate-400 uppercase font-bold flex items-center gap-1 text-[10px]">
                       <MapPin className="h-3 w-3 text-emerald-600" />
-                      {ed.pickupLocation}
+                      {enquiry.serviceType === "apartments"
+                        ? fr
+                          ? "Quartier / Appartement à Kigali"
+                          : "Preferred Kigali Area / Apartment"
+                        : ed.pickupLocation}
                     </span>
                     <span className="text-xs font-bold text-slate-900 mt-1 block">
                       {enquiry.pickupLocation}
@@ -915,7 +983,11 @@ export function EnquiryDetailClient({
                   <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
                     <span className="text-slate-400 uppercase font-bold flex items-center gap-1 text-[10px]">
                       <MapPin className="h-3 w-3 text-[#0F284E]" />
-                      {ed.dropoffDestination}
+                      {enquiry.serviceType === "apartments"
+                        ? fr
+                          ? "Préférences / Accueil KGL en option"
+                          : "Stay Preferences / Optional KGL Pickup"
+                        : ed.dropoffDestination}
                     </span>
                     <span className="text-xs font-semibold text-slate-700 mt-1 block">
                       {enquiry.dropoffLocation || ed.notSpecified}
@@ -924,7 +996,11 @@ export function EnquiryDetailClient({
 
                   <div>
                     <span className="text-slate-400 uppercase font-bold block text-[10px]">
-                      {ed.pickupDateTimeLabel}
+                      {enquiry.serviceType === "apartments"
+                        ? fr
+                          ? "Date & heure d’arrivée (Afrique/Kigali)"
+                          : "Check-in Date & Time (Africa/Kigali)"
+                        : ed.pickupDateTimeLabel}
                     </span>
                     <span className="text-xs font-mono font-bold text-[#0F284E]">
                       {enquiry.pickupDate} {ed.utcAtWord} {enquiry.pickupTime}
@@ -934,7 +1010,11 @@ export function EnquiryDetailClient({
                   {enquiry.returnDate && (
                     <div>
                       <span className="text-slate-400 uppercase font-bold block text-[10px]">
-                        {ed.returnDateTimeLabel}
+                        {enquiry.serviceType === "apartments"
+                          ? fr
+                            ? "Date & heure de départ"
+                            : "Check-out Date & Time"
+                          : ed.returnDateTimeLabel}
                       </span>
                       <span className="text-xs font-mono font-semibold text-slate-800">
                         {enquiry.returnDate} {ed.utcAtWord}{" "}
@@ -1024,9 +1104,23 @@ export function EnquiryDetailClient({
         <div className="lg:col-span-5 space-y-6">
           {/* Vehicle, Driver & Agreed Price Card */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
-            <h3 className="font-display text-lg font-bold text-[#0F284E] border-b border-slate-100 pb-3 flex items-center justify-between">
-              <span>{ed.fleetAllocationTitle}</span>
-              <Car className="h-4 w-4 text-amber-500" />
+            <h3 className="font-display text-lg font-bold text-[#0F284E] border-b border-slate-100 pb-3 flex items-center justify-between gap-2">
+              <span>
+                {enquiry.serviceType === "apartments"
+                  ? fr
+                    ? "Véhicule & chauffeur vérifié (optionnel)"
+                    : "Optional Vehicle & Vetted Driver"
+                  : enquiry.serviceType === "chauffeur-service"
+                    ? fr
+                      ? "Attribution véhicule & chauffeur vérifié"
+                      : "Vehicle & Vetted Driver Allocation"
+                    : ed.fleetAllocationTitle}
+              </span>
+              {enquiry.serviceType === "chauffeur-service" ? (
+                <UserCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+              ) : (
+                <Car className="h-4 w-4 text-amber-500 shrink-0" />
+              )}
             </h3>
 
             <form

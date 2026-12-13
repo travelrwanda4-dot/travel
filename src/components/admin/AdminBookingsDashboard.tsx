@@ -13,6 +13,7 @@ import { useI18n } from "@/components/i18n/LocaleProvider";
 import { getServiceLabelBySlug } from "@/lib/i18n";
 import { localizeService, localizeVehicle } from "@/lib/i18n/catalog";
 import { InvoiceModal } from "./InvoiceModal";
+import { AdminServiceBadge, getAdminServiceMeta } from "./AdminServiceBadge";
 import {
   AdminModal,
   AdminToast,
@@ -26,8 +27,6 @@ import {
 import {
   Car,
   Plane,
-  Users,
-  Sparkles,
   Clock,
   Calendar,
   MessageSquare,
@@ -36,13 +35,13 @@ import {
   Plus,
   Download,
   Receipt,
-  Briefcase,
   Copy,
   RefreshCw,
   X,
   LayoutGrid,
   List,
   Columns3,
+  UserCheck,
   CalendarDays,
   ShieldAlert,
   ArrowRight,
@@ -182,6 +181,7 @@ function filterAndSortEnquiries(params: {
     result = result.filter(
       (e) =>
         !e.assignedVehicleName &&
+        e.serviceType !== "apartments" &&
         e.status !== "Cancelled" &&
         e.status !== "Completed"
     );
@@ -463,19 +463,8 @@ export function AdminBookingsDashboard({
   };
 
   const getServiceIcon = (serviceType: string) => {
-    switch (serviceType) {
-      case "airport-transfer":
-        return <Plane className="h-3.5 w-3.5 text-sky-600 shrink-0" />;
-      case "wedding-event":
-        return <Sparkles className="h-3.5 w-3.5 text-violet-600 shrink-0" />;
-      case "group-transport":
-        return <Users className="h-3.5 w-3.5 text-emerald-600 shrink-0" />;
-      case "corporate-transport":
-        return <Briefcase className="h-3.5 w-3.5 text-[#0F284E] shrink-0" />;
-      case "car-rental":
-      default:
-        return <Car className="h-3.5 w-3.5 text-[#0F284E] shrink-0" />;
-    }
+    const { Icon, iconColorClass } = getAdminServiceMeta(serviceType);
+    return <Icon className={`h-3.5 w-3.5 shrink-0 ${iconColorClass}`} />;
   };
 
   const getServiceName = (serviceType: string) => {
@@ -794,6 +783,7 @@ export function AdminBookingsDashboard({
     const unassignedActive = enquiries.filter(
       (e) =>
         !e.assignedVehicleName &&
+        e.serviceType !== "apartments" &&
         e.status !== "Cancelled" &&
         e.status !== "Completed"
     ).length;
@@ -801,6 +791,11 @@ export function AdminBookingsDashboard({
     const todayPickups = enquiries.filter(
       (e) => e.pickupDate === today && e.status !== "Cancelled"
     ).length;
+
+    const serviceCounts: Record<string, number> = {};
+    for (const e of enquiries) {
+      serviceCounts[e.serviceType] = (serviceCounts[e.serviceType] || 0) + 1;
+    }
 
     return {
       total,
@@ -812,6 +807,7 @@ export function AdminBookingsDashboard({
       cancelledCount,
       unassignedActive,
       todayPickups,
+      serviceCounts,
     };
   }, [enquiries, dateAnchors]);
 
@@ -1252,6 +1248,89 @@ export function AdminBookingsDashboard({
           })}
         </div>
 
+        {/* One-Click Service Quick-Filter Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pt-1 border-t border-slate-100 pb-0.5">
+          {[
+            { value: "all", label: db.filters.allServices, count: stats.total },
+            {
+              value: "car-rental",
+              label: db.filters.serviceOptions.carRental,
+              count: stats.serviceCounts["car-rental"] || 0,
+            },
+            {
+              value: "airport-transfer",
+              label: db.filters.serviceOptions.airportTransfer,
+              count: stats.serviceCounts["airport-transfer"] || 0,
+            },
+            {
+              value: "chauffeur-service",
+              label: db.filters.serviceOptions.chauffeurService,
+              count: stats.serviceCounts["chauffeur-service"] || 0,
+            },
+            {
+              value: "apartments",
+              label: db.filters.serviceOptions.apartments,
+              count: stats.serviceCounts["apartments"] || 0,
+            },
+            {
+              value: "wedding-event",
+              label: db.filters.serviceOptions.weddingEvent,
+              count: stats.serviceCounts["wedding-event"] || 0,
+            },
+            {
+              value: "group-transport",
+              label: db.filters.serviceOptions.groupTransport,
+              count: stats.serviceCounts["group-transport"] || 0,
+            },
+            {
+              value: "corporate-transport",
+              label: db.filters.serviceOptions.corporateTransport,
+              count: stats.serviceCounts["corporate-transport"] || 0,
+            },
+          ].map((pill) => {
+            const active = serviceFilter === pill.value;
+            const meta =
+              pill.value !== "all" ? getAdminServiceMeta(pill.value) : null;
+            const PillIcon = meta?.Icon;
+            const inactiveAccent =
+              pill.value === "chauffeur-service"
+                ? "bg-emerald-50/70 text-emerald-800 border-emerald-200 hover:bg-emerald-100/70"
+                : pill.value === "apartments"
+                  ? "bg-amber-50/70 text-amber-900 border-amber-200 hover:bg-amber-100/70"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900";
+            return (
+              <button
+                key={pill.value}
+                type="button"
+                onClick={() => setServiceFilter(pill.value)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${
+                  active
+                    ? "bg-[#0F284E] text-white border-[#0F284E] shadow-2xs"
+                    : inactiveAccent
+                }`}
+              >
+                {PillIcon && (
+                  <PillIcon
+                    className={`h-3 w-3 shrink-0 ${
+                      active ? "text-[#FACC15]" : meta?.iconColorClass
+                    }`}
+                  />
+                )}
+                <span>{pill.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold ${
+                    active
+                      ? "bg-white/20 text-[#FACC15]"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {pill.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Secondary Filter Controls */}
         <div className="flex flex-wrap items-center gap-2.5 pt-2.5 border-t border-slate-100 text-xs">
           <select
@@ -1275,6 +1354,12 @@ export function AdminBookingsDashboard({
             </option>
             <option value="corporate-transport">
               {db.filters.serviceOptions.corporateTransport}
+            </option>
+            <option value="chauffeur-service">
+              {db.filters.serviceOptions.chauffeurService}
+            </option>
+            <option value="apartments">
+              {db.filters.serviceOptions.apartments}
             </option>
           </select>
 
@@ -1364,6 +1449,8 @@ export function AdminBookingsDashboard({
                   ? enq.serviceSpecificData.flightNumber
                   : "";
               const isExpanded = Boolean(expandedCards[enq.id]);
+              const serviceMeta = getAdminServiceMeta(enq.serviceType);
+              const serviceLabel = getServiceName(enq.serviceType);
 
               return (
                 <div
@@ -1376,11 +1463,11 @@ export function AdminBookingsDashboard({
                 >
                   {/* Primary 1-Line Compact Row */}
                   <div className="px-3.5 py-2.5 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-                    {/* Left: Service Icon + Customer + Ref */}
-                    <div className="flex items-center gap-3 min-w-0 xl:w-[31%] shrink-0">
+                    {/* Left: Service Icon + Customer + Ref + Service Pill */}
+                    <div className="flex items-center gap-3 min-w-0 xl:w-[34%] shrink-0">
                       <div
-                        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-50 border border-slate-200/80"
-                        title={getServiceName(enq.serviceType)}
+                        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${serviceMeta.iconBoxClass}`}
+                        title={serviceLabel}
                       >
                         {getServiceIcon(enq.serviceType)}
                         <span
@@ -1389,16 +1476,19 @@ export function AdminBookingsDashboard({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <Link
                             href={`/admin/enquiries/${enq.id}`}
                             className="font-bold text-[13px] text-slate-900 hover:text-[#0F284E] truncate"
                           >
                             {enq.customerName}
                           </Link>
-                          <span className="hidden sm:inline-flex text-[10px] font-mono text-slate-400 shrink-0">
-                            {enq.referenceCode}
-                          </span>
+                          <AdminServiceBadge
+                            serviceType={enq.serviceType}
+                            label={serviceLabel}
+                            size="xs"
+                            className="hidden sm:inline-flex shrink-0"
+                          />
                         </div>
                         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
                           <span className="font-mono">{enq.customerPhone}</span>
@@ -1409,7 +1499,7 @@ export function AdminBookingsDashboard({
                               ? db.card.paxSingular
                               : db.card.paxPlural}
                           </span>
-                          <span className="sm:hidden font-mono text-[10px] text-slate-400">
+                          <span className="font-mono text-[10px] text-slate-400">
                             &bull; {enq.referenceCode}
                           </span>
                         </div>
@@ -1455,6 +1545,19 @@ export function AdminBookingsDashboard({
                         >
                           <Car className="h-3 w-3 shrink-0" />
                           <span className="truncate">{displayAssignedVehicle}</span>
+                        </button>
+                      ) : serviceMeta.isApartment ? (
+                        <button
+                          type="button"
+                          onClick={() => openAssignModal(enq)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-900 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>
+                            {locale === "fr"
+                              ? "Trajet / Chauffeur"
+                              : "Add Ride / Driver"}
+                          </span>
                         </button>
                       ) : (
                         <button
@@ -1550,7 +1653,13 @@ export function AdminBookingsDashboard({
 
                         <div>
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {locale === "fr" ? "Itinéraire complet" : "Full Route"}
+                            {serviceMeta.isApartment
+                              ? locale === "fr"
+                                ? "Séjour & Dates"
+                                : "Stay Location & Dates"
+                              : locale === "fr"
+                                ? "Itinéraire complet"
+                                : "Full Route"}
                           </span>
                           <span className="text-slate-700 font-medium block">
                             {enq.pickupLocation}
@@ -1560,7 +1669,11 @@ export function AdminBookingsDashboard({
                           </span>
                           {enq.returnDate && (
                             <span className="text-[11px] text-slate-500 font-mono block">
-                              {db.card.returnPrefix}
+                              {serviceMeta.isApartment
+                                ? locale === "fr"
+                                  ? "Check-out : "
+                                  : "Check-out: "
+                                : db.card.returnPrefix}
                               {enq.returnDate}
                               {enq.returnTime ? ` ${enq.returnTime}` : ""}
                             </span>
@@ -1569,9 +1682,13 @@ export function AdminBookingsDashboard({
 
                         <div>
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {locale === "fr"
-                              ? "Chauffeur & Tarif"
-                              : "Driver & Quote"}
+                            {serviceMeta.isVettedDriver || serviceMeta.isApartment
+                              ? locale === "fr"
+                                ? "Chauffeur vérifié & Tarif"
+                                : "Vetted Driver & Quote"
+                              : locale === "fr"
+                                ? "Chauffeur & Tarif"
+                                : "Driver & Quote"}
                           </span>
                           <span className="text-slate-700 block">
                             {enq.driverName
@@ -1739,12 +1856,12 @@ export function AdminBookingsDashboard({
                         </td>
 
                         <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                            {getServiceIcon(enq.serviceType)}
-                            <span>{getServiceName(enq.serviceType)}</span>
-                          </span>
+                          <AdminServiceBadge
+                            serviceType={enq.serviceType}
+                            label={getServiceName(enq.serviceType)}
+                          />
                           {flightNum && (
-                            <span className="block text-[10px] font-mono text-sky-700 mt-0.5">
+                            <span className="block text-[10px] font-mono text-sky-700 mt-1">
                               {flightNum}
                             </span>
                           )}
@@ -1778,6 +1895,16 @@ export function AdminBookingsDashboard({
                               className="font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 block truncate max-w-[170px] cursor-pointer text-left"
                             >
                               {displayAssignedVehicle}
+                            </button>
+                          ) : enq.serviceType === "apartments" ? (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(enq)}
+                              className="rounded-lg bg-amber-50/70 px-2.5 py-1 text-[11px] font-semibold text-amber-900 border border-amber-200 hover:bg-amber-100 cursor-pointer whitespace-nowrap"
+                            >
+                              {locale === "fr"
+                                ? "Trajet / Chauffeur"
+                                : "Add Ride / Driver"}
                             </button>
                           ) : (
                             <button
@@ -1934,6 +2061,16 @@ export function AdminBookingsDashboard({
                           <div className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 truncate">
                             {displayVehicle}
                           </div>
+                        ) : enq.serviceType === "apartments" ? (
+                          <button
+                            type="button"
+                            onClick={() => openAssignModal(enq)}
+                            className="w-full rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100 py-1 text-[11px] font-semibold text-amber-900 cursor-pointer"
+                          >
+                            {locale === "fr"
+                              ? "Trajet / Chauffeur"
+                              : "Add Ride / Driver"}
+                          </button>
                         ) : (
                           <button
                             type="button"
@@ -2056,10 +2193,11 @@ export function AdminBookingsDashboard({
                               >
                                 {badge.label}
                               </span>
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
-                                {getServiceIcon(enq.serviceType)}
-                                {getServiceName(enq.serviceType)}
-                              </span>
+                              <AdminServiceBadge
+                                serviceType={enq.serviceType}
+                                label={getServiceName(enq.serviceType)}
+                                size="xs"
+                              />
                             </div>
 
                             <div className="text-xs font-semibold text-slate-900">
@@ -2106,6 +2244,16 @@ export function AdminBookingsDashboard({
                               <strong className="text-slate-900">
                                 {displayAssignedVehicle}
                               </strong>
+                            </button>
+                          ) : enq.serviceType === "apartments" ? (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(enq)}
+                              className="rounded-xl bg-amber-50/70 text-amber-900 border border-amber-200 px-3 py-2 text-xs font-semibold hover:bg-amber-100 cursor-pointer"
+                            >
+                              {locale === "fr"
+                                ? "Trajet / Chauffeur"
+                                : "Add Ride / Driver"}
                             </button>
                           ) : (
                             <button
@@ -2403,12 +2551,22 @@ export function AdminBookingsDashboard({
                 </label>
                 <select
                   value={newBookingData.serviceType}
-                  onChange={(e) =>
-                    setNewBookingData({
-                      ...newBookingData,
-                      serviceType: e.target.value,
-                    })
-                  }
+                  onChange={(e) => {
+                    const nextService = e.target.value;
+                    setNewBookingData((prev) => ({
+                      ...prev,
+                      serviceType: nextService,
+                      pickupLocation:
+                        nextService === "apartments" &&
+                        prev.pickupLocation ===
+                          db.newBookingModal.defaultPickupLocation
+                          ? ""
+                          : nextService !== "apartments" &&
+                              !prev.pickupLocation.trim()
+                            ? db.newBookingModal.defaultPickupLocation
+                            : prev.pickupLocation,
+                    }));
+                  }}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-[#0F284E] focus:outline-none"
                 >
                   <option value="car-rental">
@@ -2425,6 +2583,12 @@ export function AdminBookingsDashboard({
                   </option>
                   <option value="corporate-transport">
                     {db.filters.serviceOptions.corporateTransport}
+                  </option>
+                  <option value="chauffeur-service">
+                    {db.filters.serviceOptions.chauffeurService}
+                  </option>
+                  <option value="apartments">
+                    {db.filters.serviceOptions.apartments}
                   </option>
                 </select>
               </div>
@@ -2452,7 +2616,11 @@ export function AdminBookingsDashboard({
 
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  {db.newBookingModal.passengerCount}
+                  {newBookingData.serviceType === "apartments"
+                    ? locale === "fr"
+                      ? "Occupants"
+                      : "Guests"
+                    : db.newBookingModal.passengerCount}
                 </label>
                 <input
                   type="number"
@@ -2473,7 +2641,11 @@ export function AdminBookingsDashboard({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  {db.newBookingModal.pickupDate}
+                  {newBookingData.serviceType === "apartments"
+                    ? locale === "fr"
+                      ? "Date d’arrivée *"
+                      : "Check-in Date *"
+                    : db.newBookingModal.pickupDate}
                 </label>
                 <input
                   type="date"
@@ -2491,7 +2663,11 @@ export function AdminBookingsDashboard({
 
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  {db.newBookingModal.pickupTime}
+                  {newBookingData.serviceType === "apartments"
+                    ? locale === "fr"
+                      ? "Heure d’arrivée *"
+                      : "Check-in Time *"
+                    : db.newBookingModal.pickupTime}
                 </label>
                 <input
                   type="time"
@@ -2509,7 +2685,13 @@ export function AdminBookingsDashboard({
 
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  {locale === "fr" ? "Date de retour" : "Return Date"}
+                  {newBookingData.serviceType === "apartments"
+                    ? locale === "fr"
+                      ? "Date de départ"
+                      : "Check-out Date"
+                    : locale === "fr"
+                      ? "Date de retour"
+                      : "Return Date"}
                 </label>
                 <input
                   type="date"
@@ -2529,12 +2711,22 @@ export function AdminBookingsDashboard({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  {db.newBookingModal.pickupLocation}
+                  {newBookingData.serviceType === "apartments"
+                    ? locale === "fr"
+                      ? "Quartier / Appartement à Kigali *"
+                      : "Preferred Kigali Area / Apartment *"
+                    : db.newBookingModal.pickupLocation}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder={db.newBookingModal.pickupLocationPlaceholder}
+                  placeholder={
+                    newBookingData.serviceType === "apartments"
+                      ? locale === "fr"
+                        ? "ex. Kiyovu, Kimihurura, Nyarutarama"
+                        : "e.g. Kiyovu, Kimihurura, Nyarutarama"
+                      : db.newBookingModal.pickupLocationPlaceholder
+                  }
                   value={newBookingData.pickupLocation}
                   onChange={(e) =>
                     setNewBookingData({
@@ -2548,11 +2740,21 @@ export function AdminBookingsDashboard({
 
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
-                  {db.newBookingModal.dropoffLocation}
+                  {newBookingData.serviceType === "apartments"
+                    ? locale === "fr"
+                      ? "Préférences / Accueil KGL en option"
+                      : "Stay Preferences / Optional KGL Pickup"
+                    : db.newBookingModal.dropoffLocation}
                 </label>
                 <input
                   type="text"
-                  placeholder={db.newBookingModal.dropoffLocationPlaceholder}
+                  placeholder={
+                    newBookingData.serviceType === "apartments"
+                      ? locale === "fr"
+                        ? "ex. 2 chambres, Wi-Fi, transfert KGL"
+                        : "e.g. 2 bedrooms, Wi-Fi, plus KGL pickup"
+                      : db.newBookingModal.dropoffLocationPlaceholder
+                  }
                   value={newBookingData.dropoffLocation}
                   onChange={(e) =>
                     setNewBookingData({
@@ -2609,9 +2811,30 @@ export function AdminBookingsDashboard({
 
           {/* Section 3: Fleet & Driver */}
           <div className="space-y-3 pt-3 border-t border-slate-100">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F284E] block">
-              {db.newBookingModal.section3}
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F284E] block">
+                {db.newBookingModal.section3}
+              </span>
+              {newBookingData.serviceType === "chauffeur-service" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                  <UserCheck className="h-3 w-3 text-emerald-600" />
+                  <span>
+                    {locale === "fr"
+                      ? "Attribution d’un chauffeur vérifié"
+                      : "Vetted Driver Assignment"}
+                  </span>
+                </span>
+              )}
+              {newBookingData.serviceType === "apartments" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                  <span>
+                    {locale === "fr"
+                      ? "Optionnel pour les séjours meublés"
+                      : "Optional for Apartment Stays"}
+                  </span>
+                </span>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>

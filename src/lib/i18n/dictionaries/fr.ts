@@ -111,18 +111,18 @@ export const fr: Dictionary = {
       "Arrivez en toute sérénité. Voyagez tout en confort. Location de voitures haut de gamme, transferts aéroport de Kigali et transport événementiel au Rwanda.",
     homeTitle: "Travel Rwanda | Location de voitures & Transferts aéroport",
     homeDescription:
-      "Arrivez en toute sérénité. Voyagez tout en confort. Location de voitures haut de gamme, transferts à l’aéroport de Kigali et transport événementiel au Rwanda.",
+      "Arrivez en toute sérénité. Voyagez tout en confort. Location de voitures avec chauffeurs locaux vérifiés, transferts à l’aéroport de Kigali, appartements meublés et transport événementiel au Rwanda.",
     fleetTitle: "Véhicules & Flotte | Travel Rwanda — Transport au Rwanda",
     fleetDescription:
-      "Découvrez la flotte Travel Rwanda à Kigali : Toyota Hilux Double Cabine 4x4, Autocar Yutong 54 places, Kia K5 Hybride, Hyundai Tucson ix35, Toyota Land Cruiser Prado TXL & Expédition, Yangwang U8, BYD Seal U, Kia Sorento, Toyota HiAce et bus Toyota Coaster.",
+      "Découvrez la flotte Travel Rwanda à Kigali : Toyota Land Cruiser 78 Safari 4x4, Toyota RAV4 XLE Hybride, Mercedes-Benz Classe V VIP & Classe C, Land Cruiser Prado 250 & 300 (V8), Dongfeng Vigo Électrique, Flotte Hyundai Grand Starex, Kia Sorento, Toyota Hilux 4x4, Toyota HiAce et bus Yutong 54 places & Coaster.",
     vehiclesTitle: "Véhicules | Travel Rwanda — Services de transport",
     vehiclesDescription:
-      "Parcourez les véhicules vérifiés de Travel Rwanda à Kigali : Toyota Hilux 4x4, Autocar Yutong 54 places, Kia K5 Hybride, Hyundai Tucson ix35, Land Cruiser Prado TXL & 4x4 Expédition, Yangwang U8, BYD Seal U, Kia Sorento, Toyota HiAce et bus Toyota Coaster.",
+      "Parcourez les véhicules vérifiés de Travel Rwanda à Kigali : Toyota Land Cruiser 78 Safari, RAV4 XLE Hybride, Mercedes-Benz Classe V & Classe C, Prado 250 & 300 (V8), Dongfeng Vigo EV, Flotte Hyundai Grand Starex, Kia Sorento, Toyota Hilux 4x4, Toyota HiAce et bus Yutong & Coaster.",
     vehicleNotFoundTitle: "Véhicule introuvable | Travel Rwanda",
     vehicleTitleSuffix: " | Flotte Travel Rwanda",
-    servicesTitle: "Services de transport | Travel Rwanda",
+    servicesTitle: "Services de transport & Appartements meublés | Travel Rwanda",
     servicesDescription:
-      "Découvrez les services Travel Rwanda : location de voitures, transferts aéroport de Kigali, cortèges de mariage, transport de groupes et logistique d’entreprise.",
+      "Découvrez les services Travel Rwanda : location de voitures avec chauffeurs vérifiés, transferts aéroport de Kigali, appartements meublés, cortèges de mariage, transport de groupes et logistique d’entreprise.",
     serviceNotFoundTitle: "Service introuvable | Travel Rwanda",
     serviceTitleSuffix: " | Services Travel Rwanda",
     eventsTitle: "Transport événementiel au Rwanda | Travel Rwanda",
@@ -161,9 +161,9 @@ export const fr: Dictionary = {
     },
     aboutCard: {
       eyebrow: "À propos · Travel Rwanda",
-      headlineStart: "Des trajets propres et confortables à ",
+      headlineStart: "Trajets sereins & séjours meublés à ",
       headlineHighlight: "Kigali et partout au Rwanda.",
-      body: "Nous proposons des voitures, SUV, vans et bus Coaster propres et bien entretenus, avec des chauffeurs fiables et accueillants. Faites-nous confiance pour l’aéroport de Kigali, la location quotidienne, les mariages, les voyages en groupe, les déplacements pro et la province.",
+      body: "Nous proposons des voitures, SUV, vans et bus Coaster propres et bien entretenus avec des chauffeurs locaux rigoureusement vérifiés—ainsi que des appartements meublés tout confort à Kigali. Comptez sur nous pour l’aéroport de Kigali, la location quotidienne, les mariages, les voyages en groupe, les déplacements pro et vos séjours en appartement.",
       features: [
         {
           title: "Accueil Aéroport (KGL)",
@@ -172,6 +172,14 @@ export const fr: Dictionary = {
         {
           title: "Location Quotidienne",
           description: "Voitures en ville & SUV 4x4 province",
+        },
+        {
+          title: "Chauffeurs vérifiés",
+          description: "Chauffeurs licenciés et contrôlés",
+        },
+        {
+          title: "Appartements meublés",
+          description: "Séjours équipés à Kigali & accueil KGL",
         },
         {
           title: "Mariages & Événements",
@@ -185,7 +193,7 @@ export const fr: Dictionary = {
       metrics: [
         { value: "Gahanga", label: "Base Kigali" },
         { value: "24 / 7", label: "Aide directe" },
-        { value: "Flotte propre", label: "Tout le Rwanda" },
+        { value: "Équipe vérifiée", label: "Trajets & Séjours" },
       ],
       bookNow: "Réserver",
       exploreStory: "En savoir plus",
@@ -195,7 +203,7 @@ export const fr: Dictionary = {
       skyTag: "Kigali · Tout le Rwanda",
       standardEyebrow: "Pourquoi nous choisir",
       standardText:
-        "Véhicules propres, chauffeurs accueillants et trajets sereins à Kigali et partout au pays.",
+        "Véhicules propres, chauffeurs vérifiés et appartements meublés à Kigali prêts à votre arrivée.",
       trustedTeam: "Dispo 24/7",
     },
     quickPlanner: {
@@ -287,6 +295,8 @@ export const fr: Dictionary = {
         weddingEvent: "Mariages & Cérémonies",
         groupTransport: "Vans & Transport de groupe",
         corporateTransport: "Transport d’entreprise & événements",
+        chauffeurService: "Chauffeurs vérifiés & Chauffeur dédié",
+        apartments: "Appartements meublés & Séjours",
       },
     },
     featuredFleet: {
@@ -514,48 +524,48 @@ export const fr: Dictionary = {
   },
 
   servicesPage: {
-    eyebrow: "Transport terrestre complet · Rwanda",
-    titlePrefix: "Nos services de ",
-    titleHighlight: "transport",
+    eyebrow: "Transport, Chauffeurs vérifiés & Séjours à Kigali",
+    titlePrefix: "Nos services & ",
+    titleHighlight: "hébergements",
     subtitle:
-      "Des solutions sur mesure pour visiteurs individuels, familles de la diaspora, mariages et organisations à Kigali et partout au Rwanda.",
+      "Transport terrestre avec chauffeurs locaux vérifiés et appartements meublés prêts à vivre à Kigali — conçus pour visiteurs, familles de la diaspora, mariages et organisations.",
     planJourney: "Planifier votre trajet",
     exploreFleet: "Découvrir la flotte",
     selectServiceBadge: "Choisir un service",
-    sectionHeading: "Services de transport",
+    sectionHeading: "Services & Appartements",
     zeroUpfrontBadge: "Aucun paiement initial",
     standards: [
       {
         number: "01",
-        title: "Planning confirmé",
+        title: "Chauffeurs locaux vérifiés",
         description:
-          "Chaque véhicule attribué, heure de prise en charge et contact chauffeur sont confirmés avant votre départ.",
+          "Chaque chauffeur est licencié, contrôlé avec vérification d’antécédents et confirmé avec ses coordonnées avant votre départ.",
         tone: "navy",
       },
       {
         number: "02",
         title: "Devis clairs sur mesure",
         description:
-          "Tarification transparente calculée d’après votre itinéraire, vos dates et votre groupe — sans frais cachés.",
+          "Tarification transparente calculée d’après votre itinéraire, la durée de séjour et votre groupe — sans frais cachés.",
         tone: "green",
       },
       {
         number: "03",
-        title: "Accompagnement local à Kigali",
+        title: "Trajets & séjours meublés",
         description:
-          "Assistance dispatch 24/7 depuis Kicukiro, Centre de Gahanga pour arrivées aéroport, familles et délégations.",
+          "Associez accueil à l’aéroport KGL, chauffeurs vérifiés et appartements meublés à Kigali via une seule centrale 24/7.",
         tone: "navy",
       },
     ],
     commitmentBadge: "Notre engagement",
-    commitmentTitleStart: "Fiabilité, tarification claire et ",
+    commitmentTitleStart: "Chauffeurs vérifiés, séjours meublés et ",
     commitmentTitleHighlight: "suivi local à Kigali.",
     commitmentBody:
-      "Nous confirmons chaque attribution de véhicule, coordonnée de chauffeur et horaire avant votre trajet. Que vous atterrissiez à l’aéroport de Kigali ou organisiez un événement familial sur plusieurs jours, nous veillons sur chaque kilomètre.",
+      "Nous confirmons chaque attribution de véhicule, coordonnée de chauffeur vérifié, disponibilité d’appartement et horaire avant votre arrivée. Que vous atterrissiez à Kigali, réserviez un séjour meublé ou organisiez un événement familial, nous veillons sur chaque étape.",
     beginRequest: "Démarrer ma demande",
     whatsapp: "WhatsApp",
     whatsappGreeting:
-      "Bonjour Travel Rwanda, je souhaite obtenir des renseignements sur vos services de transport.",
+      "Bonjour Travel Rwanda, je souhaite obtenir des renseignements sur vos services de transport, chauffeurs vérifiés ou appartements meublés.",
   },
 
   serviceDetail: {
@@ -573,6 +583,39 @@ export const fr: Dictionary = {
     fallbackNotice:
       "Notre équipe vous recommande le meilleur véhicule disponible dès réception de votre demande de trajet.",
     bookPrefix: "Réserver : ",
+    apartmentsSection: {
+      badge: "Séjours meublés à Kigali",
+      title: "Ce qu’inclut notre service d’appartements",
+      subtitle:
+        "Des appartements propres, confortables et prêts à vivre partout à Kigali — associés facilement à un accueil aéroport et un chauffeur vérifié selon vos besoins.",
+      features: [
+        {
+          title: "Entièrement meublés & prêts à vivre",
+          description:
+            "Espaces de vie soignés, literie de qualité, cuisines équipées et Wi-Fi fiable dès votre premier jour.",
+        },
+        {
+          title: "Quartiers recherchés de Kigali",
+          description:
+            "Emplacements résidentiels sûrs et pratiques proches des centres d’affaires, ambassades, restaurants et de l’aéroport KGL.",
+        },
+        {
+          title: "Accueil KGL & chauffeur vérifié en option",
+          description:
+            "Combinez votre séjour avec une prise en charge à l’aéroport et un chauffeur dédié contrôlé pour tous vos déplacements.",
+        },
+        {
+          title: "Courts séjours & longues durées flexibles",
+          description:
+            "Formules adaptées aux séjours en famille de la diaspora, missions professionnelles, ONG et déplacements de plusieurs semaines.",
+        },
+      ],
+      ctaTitle: "Besoin d’un appartement avec accueil aéroport ou chauffeur vérifié ?",
+      ctaBody:
+        "Indiquez vos dates d’arrivée, le nombre de personnes et le quartier souhaité à Kigali. Notre équipe de Gahanga confirmera la disponibilité et vous enverra un devis clair.",
+      ctaBook: "Demander un appartement",
+      ctaWhatsapp: "Demander sur WhatsApp",
+    },
   },
 
   events: {
@@ -692,7 +735,7 @@ export const fr: Dictionary = {
     heroLine1: "Arrivez en toute sérénité.",
     heroLine2: "Voyagez avec confort.",
     heroBody:
-      "Travel Rwanda est un prestataire de transport terrestre indépendant basé à Kicukiro, Centre de Gahanga. Nous éliminons toute incertitude lors des accueils à l’aéroport de Kigali, locations de SUV, cortèges de mariage et déplacements partout au Rwanda.",
+      "Travel Rwanda est un prestataire indépendant de transport et d’accueil basé à Kicukiro, Centre de Gahanga. Nous associons véhicules propres et chauffeurs locaux vérifiés à des appartements meublés à Kigali — pour éliminer toute incertitude lors des accueils aéroport, locations de SUV, cortèges de mariage et séjours partout au Rwanda.",
     planJourney: "Planifier votre trajet",
     exploreFleet: "Découvrir notre flotte",
     stats: [
@@ -708,9 +751,9 @@ export const fr: Dictionary = {
     storyEyebrow: "Notre histoire & standards",
     storyTitle: "Fondé sur la rigueur, la clarté et l’attention authentique.",
     storyP1:
-      "Qu’il s’agisse d’accueillir la diaspora à l’aéroport, de préparer des cortèges de prestige pour un mariage ou un sommet, ou d’équiper des Land Cruiser 4x4 pour l’intérieur du pays, un transport fiable ne doit laisser aucune place à l’approximation.",
+      "Qu’il s’agisse d’accueillir la diaspora à l’aéroport, de préparer des cortèges de prestige pour un mariage ou un sommet, d’organiser des appartements meublés à Kigali ou d’équiper des Land Cruiser 4x4 pour l’intérieur du pays, un accueil fiable ne doit laisser aucune place à l’approximation.",
     storyP2:
-      "En opérant directement depuis notre parc à Kicukiro, Centre de Gahanga, nous préparons nos véhicules, sélectionnons chaque chauffeur et gardons nos lignes téléphoniques et WhatsApp ouvertes avant, pendant et après chaque trajet.",
+      "En opérant directement depuis notre parc à Kicukiro, Centre de Gahanga, nous préparons nos véhicules, vérifions et sélectionnons chaque chauffeur, préparons nos appartements meublés à Kigali et gardons nos lignes téléphoniques et WhatsApp ouvertes avant, pendant et après chaque séjour ou trajet.",
     standards: [
       {
         title: "Flotte réelle & tarifs clairs",
@@ -759,9 +802,14 @@ export const fr: Dictionary = {
         a: "Nous acceptons les francs rwandais (RWF) et dollars américains (USD) via MTN Mobile Money, Airtel Money, virement bancaire, cartes bancaires principales ainsi qu’en espèces à la remise du véhicule.",
       },
       {
-        tag: "Chauffeur",
-        q: "Proposez-vous la location avec chauffeur et sans chauffeur ?",
-        a: "Oui. Nous proposons des locations sans chauffeur aux détenteurs d’un permis vérifié ainsi que des chauffeurs professionnels bilingues français et anglais à Kigali et en province.",
+        tag: "Chauffeurs vérifiés",
+        q: "Vos chauffeurs sont-ils vérifiés et proposez-vous la location sans chauffeur ?",
+        a: "Oui. Tous nos chauffeurs sont rigoureusement vérifiés, titulaires d’un permis valide, contrôlés et parlent français, anglais et kinyarwanda. La location sans chauffeur peut également être organisée pour les titulaires de permis vérifiés.",
+      },
+      {
+        tag: "Appartements & Séjours",
+        q: "Puis-je réserver un appartement meublé à Kigali avec mon transport ?",
+        a: "Oui. Grâce à notre service Appartements meublés & Séjours, nous mettons à disposition des appartements propres et équipés à Kigali pour courts ou longs séjours — avec accueil à l’aéroport KGL et chauffeur vérifié en option.",
       },
       {
         tag: "Province & Parcs",
@@ -824,7 +872,11 @@ export const fr: Dictionary = {
         },
         {
           value: "Chauffeur & VIP Ground Transport",
-          label: "Chauffeur & Transport exécutif VIP",
+          label: "Chauffeurs vérifiés & Transport exécutif VIP",
+        },
+        {
+          value: "Furnished Apartments & Stays",
+          label: "Appartements meublés & Séjours à Kigali",
         },
         {
           value: "Weddings & Special Events",
@@ -932,6 +984,19 @@ export const fr: Dictionary = {
       itineraryPlaceholder:
         "ex. Navettes quotidiennes hôtel-KCC ou aller-retour Kigali–Musanze",
       passengerCountLabel: "Nombre de passagers *",
+      apartmentsLabels: {
+        preferredVehicleLabel: "Ajouter un transport / chauffeur vérifié ? (Optionnel)",
+        noPreferenceOption: "Séjour appartement uniquement (ou recommander un véhicule)",
+        pickupLocationLabel: "Quartier souhaité à Kigali / Lieu d’arrivée *",
+        pickupLocationPlaceholder: "ex. Kiyovu, Kimihurura, Kicukiro, Nyarutarama",
+        dropoffLabel: "Préférences d’appartement / Transfert KGL souhaité",
+        dropoffPlaceholder: "ex. 2 chambres, Wi-Fi, plus accueil aéroport KGL",
+        pickupDateLabel: "Date d’arrivée / Check-in (Kigali) *",
+        pickupTimeLabel: "Heure d’arrivée / Check-in (CAT UTC+2) *",
+        returnDateLabel: "Date de départ / Check-out (Optionnel)",
+        returnTimeLabel: "Heure de départ / Check-out (Optionnel)",
+        passengerCountLabel: "Nombre d’occupants *",
+      },
       section03Title: "Coordonnées & voyageur",
       customerNameLabel: "Votre nom complet *",
       customerNamePlaceholder: "ex. Jean-Paul Mugabe",
@@ -1394,6 +1459,8 @@ export const fr: Dictionary = {
           weddingEvent: "Mariages & Cérémonies",
           groupTransport: "Vans & Groupes",
           corporateTransport: "Entreprises & Événements",
+          chauffeurService: "Chauffeurs vérifiés & Service chauffeur",
+          apartments: "Appartements meublés & Séjours",
         },
         vehicleLabel: "Véhicule :",
         allAllocations: "Toutes les attributions",

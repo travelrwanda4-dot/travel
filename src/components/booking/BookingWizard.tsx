@@ -310,6 +310,7 @@ export function BookingWizard({ vehicles, services }: Props) {
   const vehicleSlot = rawVehicleSlot
     ? localizeAssetSlot(rawVehicleSlot, locale)
     : null;
+  const isApartment = formData.serviceType === "apartments";
   const showVehiclePhoto = Boolean(
     selectedVehicle &&
       vehicleSlot?.publicPath &&
@@ -741,7 +742,9 @@ export function BookingWizard({ vehicles, services }: Props) {
                   className="text-xs font-extrabold uppercase tracking-wider text-[#0F284E] flex items-center gap-1.5"
                 >
                   <CarFront className="h-3.5 w-3.5 text-[#063726]" />
-                  {w.preferredVehicleLabel}
+                  {isApartment
+                    ? w.apartmentsLabels.preferredVehicleLabel
+                    : w.preferredVehicleLabel}
                 </label>
                 <select
                   id="preferredVehicleSlug"
@@ -752,7 +755,9 @@ export function BookingWizard({ vehicles, services }: Props) {
                   className={`${inputBaseClass} border-[#CBD5E1] focus:border-[#0F284E]`}
                 >
                   <option value="">
-                    {w.noPreferenceOption}
+                    {isApartment
+                      ? w.apartmentsLabels.noPreferenceOption
+                      : w.noPreferenceOption}
                   </option>
                   {localizedVehicles.map((v) => (
                     <option key={v.id} value={v.slug}>
@@ -787,13 +792,19 @@ export function BookingWizard({ vehicles, services }: Props) {
                     className="text-xs font-extrabold uppercase tracking-wider text-[#0F284E] flex items-center gap-1.5"
                   >
                     <MapPin className="h-3.5 w-3.5 text-[#063726]" />
-                    {w.pickupLocationLabel}
+                    {isApartment
+                      ? w.apartmentsLabels.pickupLocationLabel
+                      : w.pickupLocationLabel}
                   </label>
                   <input
                     id="pickupLocation"
                     type="text"
                     required
-                    placeholder={w.pickupLocationPlaceholder}
+                    placeholder={
+                      isApartment
+                        ? w.apartmentsLabels.pickupLocationPlaceholder
+                        : w.pickupLocationPlaceholder
+                    }
                     value={formData.pickupLocation}
                     onChange={(e) =>
                       updateField("pickupLocation", e.target.value)
@@ -817,12 +828,18 @@ export function BookingWizard({ vehicles, services }: Props) {
                     className="text-xs font-extrabold uppercase tracking-wider text-[#0F284E] flex items-center gap-1.5"
                   >
                     <MapPin className="h-3.5 w-3.5 text-[#059669]" />
-                    {w.dropoffLabel}
+                    {isApartment
+                      ? w.apartmentsLabels.dropoffLabel
+                      : w.dropoffLabel}
                   </label>
                   <input
                     id="dropoffLocation"
                     type="text"
-                    placeholder={w.dropoffPlaceholder}
+                    placeholder={
+                      isApartment
+                        ? w.apartmentsLabels.dropoffPlaceholder
+                        : w.dropoffPlaceholder
+                    }
                     value={formData.dropoffLocation}
                     onChange={(e) =>
                       updateField("dropoffLocation", e.target.value)
@@ -840,7 +857,9 @@ export function BookingWizard({ vehicles, services }: Props) {
                     className="text-xs font-extrabold uppercase tracking-wider text-[#0F284E] flex items-center gap-1.5"
                   >
                     <Calendar className="h-3.5 w-3.5 text-[#063726]" />
-                    {w.pickupDateLabel}
+                    {isApartment
+                      ? w.apartmentsLabels.pickupDateLabel
+                      : w.pickupDateLabel}
                   </label>
                   <input
                     id="pickupDate"
@@ -868,7 +887,9 @@ export function BookingWizard({ vehicles, services }: Props) {
                     className="text-xs font-extrabold uppercase tracking-wider text-[#0F284E] flex items-center gap-1.5"
                   >
                     <Clock className="h-3.5 w-3.5 text-[#063726]" />
-                    {w.pickupTimeLabel}
+                    {isApartment
+                      ? w.apartmentsLabels.pickupTimeLabel
+                      : w.pickupTimeLabel}
                   </label>
                   <input
                     id="pickupTime"
@@ -898,7 +919,9 @@ export function BookingWizard({ vehicles, services }: Props) {
                     className="text-xs font-extrabold uppercase tracking-wider text-[#063726] flex items-center gap-1.5"
                   >
                     <Calendar className="h-3.5 w-3.5 text-[#0F284E]" />
-                    {w.returnDateLabel}
+                    {isApartment
+                      ? w.apartmentsLabels.returnDateLabel
+                      : w.returnDateLabel}
                   </label>
                   <input
                     id="returnDate"
@@ -925,7 +948,9 @@ export function BookingWizard({ vehicles, services }: Props) {
                     className="text-xs font-extrabold uppercase tracking-wider text-[#063726] flex items-center gap-1.5"
                   >
                     <Clock className="h-3.5 w-3.5 text-[#0F284E]" />
-                    {w.returnTimeLabel}
+                    {isApartment
+                      ? w.apartmentsLabels.returnTimeLabel
+                      : w.returnTimeLabel}
                   </label>
                   <input
                     id="returnTime"
@@ -1072,7 +1097,9 @@ export function BookingWizard({ vehicles, services }: Props) {
                   className="text-xs font-extrabold uppercase tracking-wider text-[#0F284E] flex items-center gap-1.5"
                 >
                   <Users className="h-3.5 w-3.5 text-[#063726]" />
-                  {w.passengerCountLabel}
+                  {isApartment
+                    ? w.apartmentsLabels.passengerCountLabel
+                    : w.passengerCountLabel}
                 </label>
                 <input
                   id="passengerCount"
