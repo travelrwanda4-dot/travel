@@ -404,6 +404,18 @@ export const SEED_SERVICES: ServiceItem[] = [
     requiresOwnerConfirmation: false,
     sortOrder: 7,
   },
+  {
+    id: "srv-travel-rwanda",
+    slug: "travel-rwanda",
+    name: "Travel Rwanda",
+    shortSummary:
+      "Private 4x4 tours and curated transport to Kigali City, Volcanoes, Nyungwe, Akagera, and Lake Kivu.",
+    fullDescription:
+      "Explore Rwanda's iconic destinations in private comfort. Travel with our vetted local driver-guides in well-maintained 4x4 Land Cruisers and executive SUVs across Kigali City, Volcanoes National Park, Nyungwe National Park, Akagera National Park, and Lake Kivu.",
+    isEnabled: true,
+    requiresOwnerConfirmation: false,
+    sortOrder: 8,
+  },
   // Unpublished until confirmed by owner
   {
     id: "srv-self-drive",

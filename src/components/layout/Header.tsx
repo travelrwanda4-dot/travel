@@ -17,7 +17,7 @@ export async function Header() {
     { label: dict.nav.home, href: "/" },
     { label: dict.nav.fleet, href: "/fleet" },
     { label: dict.nav.services, href: "/services" },
-    { label: dict.nav.events, href: "/events" },
+    { label: dict.nav.travelRwanda, href: "/travel-rwanda" },
     { label: dict.nav.about, href: "/about" },
     { label: dict.nav.contact, href: "/contact" },
   ];

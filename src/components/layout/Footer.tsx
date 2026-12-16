@@ -115,8 +115,8 @@ export async function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/events" style={{ color: "#FFFFFF" }} className="text-white hover:opacity-80 transition-opacity">
-                  {dict.footer.links.events}
+                <Link href="/travel-rwanda" style={{ color: "#FFFFFF" }} className="text-white hover:opacity-80 transition-opacity">
+                  {dict.footer.links.travelRwanda}
                 </Link>
               </li>
               <li>

@@ -7,6 +7,7 @@ import coastersImg from "../../public/coasters.png";
 import suvImg from "../../public/suv.png";
 import vettedDriverImg from "../../public/vetted-driver.png";
 import apartmentImg from "../../public/apartment.png";
+import gorillaImg from "../../public/gorilla.jpg";
 
 export interface ServiceVisual {
   image: StaticImageData;
@@ -103,6 +104,18 @@ const SERVICE_VISUALS_BY_SLUG: Record<string, ServiceVisual> = {
     ],
     accentTone: "navy",
   },
+  "travel-rwanda": {
+    image: gorillaImg,
+    publicPath: "/gorilla.jpg",
+    alt: "Mountain gorilla in Volcanoes National Park, Rwanda",
+    badge: "Parks & City Tours",
+    fleetTag: "4x4 Land Cruiser · Safari",
+    highlights: [
+      "Kigali, Volcanoes, Nyungwe, Akagera & Lake Kivu",
+      "Private 4x4 vehicles with vetted local driver-guides",
+    ],
+    accentTone: "green",
+  },
 };
 
 const ORDERED_VISUALS: ServiceVisual[] = [
@@ -113,6 +126,7 @@ const ORDERED_VISUALS: ServiceVisual[] = [
   SERVICE_VISUALS_BY_SLUG["corporate-transport"],
   SERVICE_VISUALS_BY_SLUG["chauffeur-service"],
   SERVICE_VISUALS_BY_SLUG["apartments"],
+  SERVICE_VISUALS_BY_SLUG["travel-rwanda"],
 ];
 
 export function getServiceVisual(slug: string, index = 0): ServiceVisual {

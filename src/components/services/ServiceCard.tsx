@@ -53,8 +53,10 @@ export async function ServiceCard({
               fill
               placeholder="blur"
               loading={loading}
-              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+              decoding="async"
+              quality={75}
+              sizes="(max-width: 768px) 92vw, (max-width: 1024px) 48vw, 33vw"
+              className="object-cover object-center transition-transform duration-700 ease-out md:group-hover:scale-105"
             />
           </Link>
 

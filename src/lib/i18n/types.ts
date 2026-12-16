@@ -36,7 +36,7 @@ export interface Dictionary {
     home: string;
     fleet: string;
     services: string;
-    events: string;
+    travelRwanda: string;
     about: string;
     contact: string;
     planJourney: string;
@@ -61,7 +61,7 @@ export interface Dictionary {
       ourFleet: string;
       servicesOverview: string;
       airportTransfers: string;
-      events: string;
+      travelRwanda: string;
       aboutTravelRwanda: string;
       contactLocation: string;
     };
@@ -104,8 +104,8 @@ export interface Dictionary {
     servicesDescription: string;
     serviceNotFoundTitle: string;
     serviceTitleSuffix: string;
-    eventsTitle: string;
-    eventsDescription: string;
+    travelRwandaTitle: string;
+    travelRwandaDescription: string;
     airportTransfersTitle: string;
     airportTransfersDescription: string;
     aboutTitle: string;
@@ -424,38 +424,57 @@ export interface Dictionary {
     };
   };
 
-  events: {
+  travelRwanda: {
     badge: string;
     titlePrefix: string;
     titleHighlight: string;
     subtitle: string;
-    planEventCta: string;
-    viewOccasionsCta: string;
-    readinessTitle: string;
-    readinessLocation: string;
+    planTripCta: string;
+    exploreAttractionsCta: string;
+    overviewTitle: string;
+    overviewLocation: string;
     heroHighlights: {
       label: string;
       detail: string;
       dot: string;
     }[];
-    fleetEyebrow: string;
-    fleetTitle: string;
-    categoriesBadge: string;
+    kigaliFeature: {
+      badge: string;
+      title: string;
+      subtitle: string;
+      region: string;
+      driveTime: string;
+      highlights: string[];
+      cta: string;
+    };
+    attractionsEyebrow: string;
+    attractionsTitle: string;
+    attractionsBadge: string;
+    photoComingSoon: string;
+    bestTimeLabel: string;
+    driveFromKigaliLabel: string;
+    planVisitCta: string;
     items: {
       slug: string;
       number: string;
+      region: string;
       badge: string;
-      fleetTag: string;
+      driveTime: string;
+      bestSeason: string;
       title: string;
-      line: string;
-      alt: string;
+      tagline: string;
+      description: string;
+      highlights: string[];
+      recommendedVehicle: string;
       href: string;
-      priority?: boolean;
     }[];
     bookAriaPrefix: string;
-    steps: {
+    journeyPillarsEyebrow: string;
+    journeyPillarsTitle: string;
+    pillars: {
       num: string;
-      label: string;
+      title: string;
+      description: string;
       bg: string;
     }[];
     closingBadge: string;

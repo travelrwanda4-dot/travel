@@ -123,6 +123,13 @@ const FR_SERVICES: Record<string, ServiceTranslation> = {
     fullDescription:
       "Profitez d’un pied-à-terre serein à Kigali grâce à nos appartements meublés sélectionnés avec soin. Idéal pour les familles de la diaspora, voyageurs d’affaires et longs séjours — avec quartiers sécurisés, équipements modernes et coordination fluide avec nos transferts aéroport et chauffeurs vérifiés.",
   },
+  "srv-travel-rwanda": {
+    name: "Travel Rwanda",
+    shortSummary:
+      "Circuits privés en 4x4 vers Kigali, les Volcans, Nyungwe, Akagera et le Lac Kivu.",
+    fullDescription:
+      "Explorez les destinations emblématiques du Rwanda en tout confort. Voyagez avec nos chauffeurs-guides locaux vérifiés à bord de Land Cruiser 4x4 et SUV exécutifs à travers Kigali, le Parc des Volcans, Nyungwe, Akagera et le Lac Kivu.",
+  },
   "srv-tours": {
     name: "Transport touristique régional",
     shortSummary:
@@ -828,6 +835,15 @@ const FR_SERVICE_VISUALS: Record<string, ServiceVisualTranslation> = {
     highlights: [
       "Appartements propres et entièrement équipés à Kigali",
       "Association fluide avec accueil KGL & chauffeur vérifié",
+    ],
+  },
+  "travel-rwanda": {
+    alt: "Gorille des montagnes dans le Parc National des Volcans au Rwanda",
+    badge: "Parcs & Circuits",
+    fleetTag: "4x4 Land Cruiser · Safari",
+    highlights: [
+      "Kigali, Volcans, Nyungwe, Akagera & Lac Kivu",
+      "Véhicules 4x4 privés avec chauffeurs-guides locaux",
     ],
   },
   fallback: {

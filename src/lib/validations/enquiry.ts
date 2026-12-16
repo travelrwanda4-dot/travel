@@ -9,6 +9,7 @@ export const ServiceTypeEnum = z.enum([
   "corporate-transport",
   "chauffeur-service",
   "apartments",
+  "travel-rwanda",
 ]);
 
 export const PreferredContactEnum = z.enum(["whatsapp", "phone", "email"]);

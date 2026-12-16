@@ -23,7 +23,7 @@ export function MobileNavDrawer({ navLinks }: { navLinks: NavLinkItem[] }) {
     "/": dict.nav.home,
     "/fleet": dict.nav.fleet,
     "/services": dict.nav.services,
-    "/events": dict.nav.events,
+    "/travel-rwanda": dict.nav.travelRwanda,
     "/about": dict.nav.about,
     "/contact": dict.nav.contact,
   };
