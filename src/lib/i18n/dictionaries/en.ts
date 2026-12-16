@@ -114,10 +114,10 @@ export const en: Dictionary = {
       "Arrive with confidence. Travel in comfort. Clean fleet rentals with vetted local drivers, Kigali airport transfers, furnished Kigali apartments, and event transport in Rwanda.",
     fleetTitle: "Vehicles & Fleet | Travel Rwanda — Transport Services",
     fleetDescription:
-      "Explore Travel Rwanda's fleet in Kigali: Toyota Land Cruiser 78 Safari 4x4, Toyota RAV4 XLE Hybrid, Mercedes-Benz V-Class VIP & C-Class, Toyota Land Cruiser Prado 250 & 300 (V8), Dongfeng Vigo Electric SUV, Hyundai Grand Starex Fleet, Kia Sorento, Toyota Hilux 4x4, Toyota HiAce, and Yutong 54-Seater & Coaster buses.",
+      "Explore Travel Rwanda's fleet in Kigali: Toyota Prius v Hybrid, Toyota Corolla, Toyota Land Cruiser 78 Safari 4x4, Toyota RAV4 XLE Hybrid, Mercedes-Benz V-Class VIP & C-Class, Land Cruiser Prado 250 & 300 (V8), Dongfeng Vigo Electric SUV, Hyundai Grand Starex Fleet, Kia Sorento, Toyota Hilux 4x4, Toyota HiAce, and Yutong 54-Seater & Coaster buses.",
     vehiclesTitle: "Vehicles | Travel Rwanda — Transport Services",
     vehiclesDescription:
-      "Browse Travel Rwanda's verified vehicles in Kigali: Toyota Land Cruiser 78 Safari, RAV4 XLE Hybrid, Mercedes-Benz V-Class & C-Class, Land Cruiser Prado 250 & 300 (V8), Dongfeng Vigo EV, Hyundai Grand Starex Fleet, Kia Sorento, Toyota Hilux 4x4, Toyota HiAce, and Yutong & Coaster buses.",
+      "Browse Travel Rwanda's verified vehicles in Kigali: Toyota Prius v Hybrid, Toyota Corolla, Land Cruiser 78 Safari, RAV4 XLE Hybrid, Mercedes-Benz V-Class & C-Class, Prado 250 & 300 (V8), Dongfeng Vigo EV, Hyundai Grand Starex Fleet, Kia Sorento, Toyota Hilux 4x4, Toyota HiAce, and Yutong & Coaster buses.",
     vehicleNotFoundTitle: "Vehicle Not Found | Travel Rwanda",
     vehicleTitleSuffix: " | Travel Rwanda Fleet",
     servicesTitle: "Transport Services & Furnished Apartments | Travel Rwanda",

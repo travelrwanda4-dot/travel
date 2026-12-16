@@ -49,6 +49,8 @@ const STATIC_SHOWCASE_IMAGES: Record<string, StaticImageData> = {
 const CURATED_FALLBACK_ORDER = [
   "veh-toyota-coaster",
   "veh-yutong-54-coach",
+  "veh-toyota-prius-v-hybrid",
+  "veh-toyota-corolla-silver",
   "veh-land-cruiser-safari-78",
   "veh-toyota-rav4-xle-hybrid",
   "veh-hyundai-starex-silver",

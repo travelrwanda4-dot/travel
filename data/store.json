@@ -143,6 +143,44 @@
   ],
   "vehicles": [
     {
+      "id": "veh-weeding",
+      "slug": "weeding",
+      "name": "Weeding",
+      "subtitle": "Decorated black Toyota Land Cruiser Prado bridal & ceremony convoy with floral ribbons",
+      "description": "Coordinated convoy of gloss-black Toyota Land Cruiser Prado SUVs dressed with fresh white floral arrangements and ceremonial ribbons for weddings, Gusaba ceremonies, and VIP bridal arrivals across Rwanda.",
+      "categoryIds": [
+        "cat-wedding",
+        "cat-suv"
+      ],
+      "passengerCapacity": 5,
+      "luggageCapacity": 4,
+      "transmission": "Automatic",
+      "fuelType": "Diesel / Petrol",
+      "dailyRateRwf": null,
+      "suitableUses": [
+        "Traditional Gusaba & church wedding ceremonies",
+        "Bridal & groom luxury convoy arrivals",
+        "VIP wedding family & entourage transport"
+      ],
+      "confirmedServices": [
+        "wedding-event"
+      ],
+      "includedItems": [
+        "Uniformed, vetted wedding chauffeur",
+        "Coordinated convoy timing & venue protocol",
+        "24/7 Kigali dispatch coordinator"
+      ],
+      "excludedItems": [
+        "Fuel",
+        "Custom floral upgrades beyond standard ribboning"
+      ],
+      "primaryAssetSlot": "fleet-weeding",
+      "isPublished": true,
+      "isFeatured": false,
+      "isArchived": false,
+      "isDemoSample": false
+    },
+    {
       "id": "veh-toyota-coaster",
       "slug": "toyota-coaster-bus",
       "name": "Toyota Coaster Bus",
@@ -220,6 +258,87 @@
         "Driver overnight allowance on multi-day upcountry trips"
       ],
       "primaryAssetSlot": "fleet-yutong-54-coach",
+      "isPublished": true,
+      "isFeatured": true,
+      "isArchived": false,
+      "isDemoSample": false
+    },
+    {
+      "id": "veh-toyota-prius-v-hybrid",
+      "slug": "toyota-prius-v-hybrid",
+      "name": "Black Toyota Prius v Hybrid",
+      "subtitle": "Gloss black 1.8L eCVT hybrid MPV/wagon with 34.3 cu. ft. cargo space & quiet Kigali efficiency",
+      "description": "Finished in gloss black with 17-inch alloy wheels, the Toyota Prius v Hybrid pairs a 1.8L Atkinson-cycle petrol engine with an electric motor (134 hp combined) and smooth eCVT automatic transmission. Offering 5-passenger comfort, sliding and reclining 60/40 rear seats, and a generous 34.3 cu. ft. cargo bay (67.3 cu. ft. folded), it is ideal for Kigali airport pickups, eco-conscious business travel, and multi-day rentals.",
+      "categoryIds": [
+        "cat-electric",
+        "cat-executive"
+      ],
+      "passengerCapacity": 5,
+      "luggageCapacity": 4,
+      "transmission": "Automatic (eCVT Hybrid)",
+      "fuelType": "Petrol Hybrid (1.8L eCVT)",
+      "dailyRateRwf": null,
+      "suitableUses": [
+        "Fuel-efficient Kigali corporate & NGO commutes",
+        "Kigali International Airport (KGL) pickups with extra suitcases",
+        "Quiet eco-friendly multi-day city & highway travel",
+        "Family & diaspora Kigali mobility"
+      ],
+      "confirmedServices": [
+        "car-rental",
+        "airport-transfer",
+        "corporate-transport",
+        "chauffeur-service"
+      ],
+      "includedItems": [
+        "Full hybrid system & safety inspection",
+        "Clean 5-seat cabin & automatic climate control",
+        "24/7 Kigali WhatsApp dispatch coordinator"
+      ],
+      "excludedItems": [
+        "Fuel (documented initial handover reading)"
+      ],
+      "primaryAssetSlot": "fleet-prius-v-hybrid",
+      "isPublished": true,
+      "isFeatured": true,
+      "isArchived": false,
+      "isDemoSample": false
+    },
+    {
+      "id": "veh-toyota-corolla-silver",
+      "slug": "silver-toyota-corolla",
+      "name": "Silver Toyota Corolla",
+      "subtitle": "Dependable silver 5-seater sedan built for smooth Kigali errands, airport runs & provincial roads",
+      "description": "Finished in classic silver metallic with alloy wheels and fog lamps, the Toyota Corolla sedan delivers proven Toyota reliability, effortless maneuverability in Kigali traffic, and comfortable seating for 5 passengers. With a practical 437L trunk and smooth 1.5L/1.8L VVT-i petrol efficiency, it is an accessible, dependable choice for daily business travel, airport transfers, and solo or couple journeys across Rwanda.",
+      "categoryIds": [
+        "cat-executive"
+      ],
+      "passengerCapacity": 5,
+      "luggageCapacity": 3,
+      "transmission": "Automatic",
+      "fuelType": "Petrol (VVT-i)",
+      "dailyRateRwf": null,
+      "suitableUses": [
+        "Daily Kigali office commutes & personal errands",
+        "Quick Kigali Airport (KGL) arrivals & departures",
+        "Affordable multi-day car rental across Rwanda",
+        "Solo, couple & small-family travel"
+      ],
+      "confirmedServices": [
+        "car-rental",
+        "airport-transfer",
+        "corporate-transport",
+        "chauffeur-service"
+      ],
+      "includedItems": [
+        "Pre-trip mechanical & brake safety inspection",
+        "Clean air-conditioned 5-seat interior",
+        "24/7 Kigali coordinator phone & WhatsApp line"
+      ],
+      "excludedItems": [
+        "Fuel"
+      ],
+      "primaryAssetSlot": "fleet-corolla-silver",
       "isPublished": true,
       "isFeatured": true,
       "isArchived": false,
@@ -1291,7 +1410,7 @@
       "bookingForSomeoneElse": false,
       "privacyAccepted": true,
       "createdAt": "2026-11-05T19:01:26.023Z",
-      "updatedAt": "2026-12-12T17:25:01.853Z",
+      "updatedAt": "2026-12-15T08:46:48.569Z",
       "assignedVehicleId": "veh-kia-k5",
       "assignedVehicleName": "Kia K5 Executive Sedan"
     },
@@ -1762,6 +1881,15 @@
       "changedByEmail": "admin@travelrwanda.rw",
       "note": "Verified airport arrival schedule with client on WhatsApp.",
       "createdAt": "2026-12-12T17:25:01.853Z"
+    },
+    {
+      "id": "hist-1797324408569-bdtcz8",
+      "enquiryId": "test-enq-001",
+      "previousStatus": "Contacted",
+      "newStatus": "Contacted",
+      "changedByEmail": "admin@travelrwanda.rw",
+      "note": "Verified airport arrival schedule with client on WhatsApp.",
+      "createdAt": "2026-12-15T08:46:48.570Z"
     }
   ],
   "notes": [
@@ -1981,6 +2109,13 @@
       "authorEmail": "admin@travelrwanda.rw",
       "body": "Client arriving on delayed RwandAir flight.",
       "createdAt": "2026-12-12T17:25:01.857Z"
+    },
+    {
+      "id": "note-1797324408577-om2o57",
+      "enquiryId": "test-enq-001",
+      "authorEmail": "admin@travelrwanda.rw",
+      "body": "Client arriving on delayed RwandAir flight.",
+      "createdAt": "2026-12-15T08:46:48.577Z"
     }
   ],
   "notifications": [
@@ -2283,6 +2418,16 @@
       "errorMessage": "SMTP_USER or SMTP_APP_PASSWORD is not set in environment variables.",
       "attemptCount": 1,
       "lastAttemptAt": "2026-12-12T17:25:01.862Z"
+    },
+    {
+      "id": "notif-1797324408586-hka6bs",
+      "enquiryId": "test-enq-001",
+      "recipientType": "staff",
+      "recipientEmail": "info@travelrwanda.rw",
+      "status": "unconfigured",
+      "errorMessage": "SMTP_HOST, SMTP_USER, or SMTP_APP_PASSWORD is not set in environment variables.",
+      "attemptCount": 1,
+      "lastAttemptAt": "2026-12-15T08:46:48.584Z"
     }
   ],
   "invoices": [

@@ -133,6 +133,68 @@ const FR_SERVICES: Record<string, ServiceTranslation> = {
 };
 
 const FR_VEHICLES: Record<string, VehicleTranslation> = {
+  "veh-weeding": {
+    name: "Weeding",
+    subtitle:
+      "Cortège nuptial de Toyota Land Cruiser Prado noirs décorés avec rubans et compositions florales",
+    description:
+      "Cortège coordonné de SUV Toyota Land Cruiser Prado noir brillant ornés de fleurs blanches et de rubans de cérémonie pour les mariages, cérémonies de Gusaba et arrivées VIP à travers le Rwanda.",
+    transmission: "Automatique",
+    fuelType: "Diesel / Essence",
+    suitableUses: [
+      "Cérémonies traditionnelles de Gusaba et mariages religieux",
+      "Cortèges de mariage et arrivées des mariés",
+      "Transport VIP pour la famille et les proches",
+    ],
+    includedItems: [
+      "Chauffeur en uniforme vérifié pour cérémonie",
+      "Coordination des horaires du cortège et protocole",
+      "Coordinateur dispatch Kigali 24h/24 et 7j/7",
+    ],
+    excludedItems: ["Carburant", "Décoration florale sur mesure au-delà des rubans standards"],
+  },
+  "veh-toyota-prius-v-hybrid": {
+    name: "Toyota Prius v Hybride Noire",
+    subtitle:
+      "Monospace/break hybride 1.8L eCVT noir brillant avec grand coffre et sobriété silencieuse à Kigali",
+    description:
+      "En finition noir brillant avec jantes alliage 17 pouces, la Toyota Prius v Hybride associe un moteur essence 1.8L à cycle Atkinson à un moteur électrique (134 ch cumulés) avec boîte eCVT fluide. Offrant 5 places confortables, une banquette arrière 60/40 coulissante et inclinable et un vaste coffre modulable, elle excelle pour les transferts aéroport de Kigali et les trajets professionnels.",
+    transmission: "Automatique (eCVT Hybride)",
+    fuelType: "Hybride Essence (1.8L eCVT)",
+    suitableUses: [
+      "Trajets professionnels et ONG économiques à Kigali",
+      "Accueil à l’aéroport de Kigali (KGL) avec valises",
+      "Location silencieuse et écoresponsable sur plusieurs jours",
+      "Déplacements familiaux et diaspora à Kigali",
+    ],
+    includedItems: [
+      "Contrôle complet du système hybride et de sécurité",
+      "Habitacle 5 places propre et climatisation automatique",
+      "Coordinateur dispatch WhatsApp Kigali 24h/24 et 7j/7",
+    ],
+    excludedItems: ["Carburant (relevé initial documenté à la remise)"],
+  },
+  "veh-toyota-corolla-silver": {
+    name: "Toyota Corolla Argent",
+    subtitle:
+      "Berline 5 places argent fiable conçue pour les trajets urbains à Kigali, transferts aéroport et routes de province",
+    description:
+      "En finition argent métallisé avec jantes alliage et feux antibrouillard, la berline Toyota Corolla offre la fiabilité reconnue de Toyota, une grande maniabilité dans Kigali et un habitacle confortable pour 5 passagers. Avec son coffre pratique et sa motorisation essence VVT-i sobre, elle constitue un choix fiable pour les déplacements professionnels et personnels au Rwanda.",
+    transmission: "Automatique",
+    fuelType: "Essence (VVT-i)",
+    suitableUses: [
+      "Déplacements quotidiens et rendez-vous à Kigali",
+      "Transferts rapides à l’aéroport de Kigali (KGL)",
+      "Location accessible sur plusieurs jours au Rwanda",
+      "Voyages en solo, couple ou petite famille",
+    ],
+    includedItems: [
+      "Inspection mécanique et contrôle freinage avant départ",
+      "Intérieur 5 places climatisé et nettoyé",
+      "Ligne directe coordinateur Kigali 24h/24 et 7j/7",
+    ],
+    excludedItems: ["Carburant"],
+  },
   "veh-land-cruiser-safari-78": {
     name: "Toyota Land Cruiser 78 Safari 4x4",
     subtitle:
@@ -800,6 +862,24 @@ const FR_SERVICE_VISUALS: Record<string, ServiceVisualTranslation> = {
 };
 
 const FR_ASSET_SLOTS: Record<string, AssetSlotTranslation> = {
+  "fleet-weeding": {
+    title: "Weeding",
+    alt: "Cortège de mariage en Toyota Land Cruiser Prado noirs décorés de rubans blancs et verts et de fleurs",
+    description:
+      "Cortège de mariage composé de Toyota Land Cruiser Prado noirs décorés.",
+  },
+  "fleet-prius-v-hybrid": {
+    title: "Toyota Prius v Hybride Noire",
+    alt: "Toyota Prius v Hybride noir brillant surplombant la skyline de Kigali et le Convention Centre",
+    description:
+      "Photo extérieure principale de la Toyota Prius v Hybride noir brillant à Kigali.",
+  },
+  "fleet-corolla-silver": {
+    title: "Toyota Corolla Argent",
+    alt: "Berline Toyota Corolla argent roulant sur une route panoramique au milieu des collines de thé du Rwanda",
+    description:
+      "Photo extérieure principale de la berline Toyota Corolla argent au Rwanda.",
+  },
   "fleet-safari-78": {
     title: "Toyota Land Cruiser 78 Safari 4x4",
     alt: "Toyota Land Cruiser 78 Safari 4x4 vert olive avec toit relevable panoramique et touristes devant un lac au Rwanda",
