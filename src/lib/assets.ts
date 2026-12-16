@@ -102,10 +102,10 @@ export const ASSET_SLOTS: Record<string, AssetSlot> = {
   "service-wedding-event": {
     id: "service-wedding-event",
     title: "Weddings & Ceremonies",
-    publicPath: "/manyp.png",
+    publicPath: "/weeding.jpeg",
     aspectRatio: "16/10",
     recommendedSize: "1920x1080px",
-    alt: "Luxury vehicle convoy lineup for weddings and ceremonies",
+    alt: "Decorated black Toyota Land Cruiser Prado wedding convoy with white and green floral ribbons",
     category: "services",
     description: "Primary card image for Weddings & Ceremonies service.",
   },
@@ -151,18 +151,6 @@ export const ASSET_SLOTS: Record<string, AssetSlot> = {
   },
 
   // Fleet Leads (Verified Real Fleet Photos)
-  "fleet-weeding": {
-    id: "fleet-weeding",
-    title: "Weeding",
-    publicPath: "/weeding.jpeg",
-    aspectRatio: "16/9",
-    recommendedSize: "1920x1080px (16:9)",
-    alt: "Decorated black Toyota Land Cruiser Prado wedding convoy with white and green floral ribbons",
-    category: "fleet",
-    description: "Wedding convoy of decorated black Toyota Land Cruiser Prado vehicles.",
-    imagePresentation: "cover",
-    imagePosition: "object-center",
-  },
   "fleet-prius-v-hybrid": {
     id: "fleet-prius-v-hybrid",
     title: "Black Toyota Prius v Hybrid",

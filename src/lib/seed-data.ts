@@ -430,36 +430,6 @@ export const SEED_SERVICES: ServiceItem[] = [
 // Seed Vehicles (Verified Real Fleet Photos)
 export const SEED_VEHICLES: Vehicle[] = [
   {
-    id: "veh-weeding",
-    slug: "weeding",
-    name: "Weeding",
-    subtitle: "Decorated black Toyota Land Cruiser Prado bridal & ceremony convoy with floral ribbons",
-    description: "Coordinated convoy of gloss-black Toyota Land Cruiser Prado SUVs dressed with fresh white floral arrangements and ceremonial ribbons for weddings, Gusaba ceremonies, and VIP bridal arrivals across Rwanda.",
-    categoryIds: ["cat-wedding", "cat-suv"],
-    passengerCapacity: 5,
-    luggageCapacity: 4,
-    transmission: "Automatic",
-    fuelType: "Diesel / Petrol",
-    dailyRateRwf: null,
-    suitableUses: [
-      "Traditional Gusaba & church wedding ceremonies",
-      "Bridal & groom luxury convoy arrivals",
-      "VIP wedding family & entourage transport",
-    ],
-    confirmedServices: ["wedding-event"],
-    includedItems: [
-      "Uniformed, vetted wedding chauffeur",
-      "Coordinated convoy timing & venue protocol",
-      "24/7 Kigali dispatch coordinator",
-    ],
-    excludedItems: ["Fuel", "Custom floral upgrades beyond standard ribboning"],
-    primaryAssetSlot: "fleet-weeding",
-    isPublished: true,
-    isFeatured: false,
-    isArchived: false,
-    isDemoSample: false,
-  },
-  {
     id: "veh-toyota-coaster",
     slug: "toyota-coaster-bus",
     name: "Toyota Coaster Bus",

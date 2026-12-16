@@ -133,26 +133,6 @@ const FR_SERVICES: Record<string, ServiceTranslation> = {
 };
 
 const FR_VEHICLES: Record<string, VehicleTranslation> = {
-  "veh-weeding": {
-    name: "Weeding",
-    subtitle:
-      "Cortège nuptial de Toyota Land Cruiser Prado noirs décorés avec rubans et compositions florales",
-    description:
-      "Cortège coordonné de SUV Toyota Land Cruiser Prado noir brillant ornés de fleurs blanches et de rubans de cérémonie pour les mariages, cérémonies de Gusaba et arrivées VIP à travers le Rwanda.",
-    transmission: "Automatique",
-    fuelType: "Diesel / Essence",
-    suitableUses: [
-      "Cérémonies traditionnelles de Gusaba et mariages religieux",
-      "Cortèges de mariage et arrivées des mariés",
-      "Transport VIP pour la famille et les proches",
-    ],
-    includedItems: [
-      "Chauffeur en uniforme vérifié pour cérémonie",
-      "Coordination des horaires du cortège et protocole",
-      "Coordinateur dispatch Kigali 24h/24 et 7j/7",
-    ],
-    excludedItems: ["Carburant", "Décoration florale sur mesure au-delà des rubans standards"],
-  },
   "veh-toyota-prius-v-hybrid": {
     name: "Toyota Prius v Hybride Noire",
     subtitle:
@@ -862,12 +842,6 @@ const FR_SERVICE_VISUALS: Record<string, ServiceVisualTranslation> = {
 };
 
 const FR_ASSET_SLOTS: Record<string, AssetSlotTranslation> = {
-  "fleet-weeding": {
-    title: "Weeding",
-    alt: "Cortège de mariage en Toyota Land Cruiser Prado noirs décorés de rubans blancs et verts et de fleurs",
-    description:
-      "Cortège de mariage composé de Toyota Land Cruiser Prado noirs décorés.",
-  },
   "fleet-prius-v-hybrid": {
     title: "Toyota Prius v Hybride Noire",
     alt: "Toyota Prius v Hybride noir brillant surplombant la skyline de Kigali et le Convention Centre",

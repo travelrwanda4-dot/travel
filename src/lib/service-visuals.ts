@@ -1,7 +1,7 @@
 import type { StaticImageData } from "next/image";
 import keyImg from "../../public/key.png";
 import airportImg from "../../public/airport.png";
-import manypImg from "../../public/manyp.png";
+import weedingImg from "../../public/weeding.jpeg";
 import hiaceImg from "../../public/hiace.png";
 import coastersImg from "../../public/coasters.png";
 import suvImg from "../../public/suv.png";
@@ -44,9 +44,9 @@ const SERVICE_VISUALS_BY_SLUG: Record<string, ServiceVisual> = {
     accentTone: "green",
   },
   "wedding-event": {
-    image: manypImg,
-    publicPath: "/manyp.png",
-    alt: "Coordinated luxury SUV and sedan fleet for weddings and ceremonies",
+    image: weedingImg,
+    publicPath: "/weeding.jpeg",
+    alt: "Decorated black Toyota Land Cruiser Prado wedding convoy with white and green floral ribbons",
     badge: "Bridal & VIP Fleet",
     fleetTag: "Prado TXL · U8 · K5",
     highlights: [
