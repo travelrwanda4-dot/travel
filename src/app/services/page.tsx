@@ -27,7 +27,7 @@ export default async function ServicesPage() {
     repository.getServices(true),
   ]);
   const standardIcons = [Clock, ShieldCheck, Sparkles];
-  const whatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(dict.servicesPage.whatsappGreeting)}`;
+  const whatsappUrl = `https://wa.me/250781782882?text=${encodeURIComponent(dict.servicesPage.whatsappGreeting)}`;
 
   return (
     <div className="bg-[#F8FAFC] text-[#0F172A] min-h-screen">

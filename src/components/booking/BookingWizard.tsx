@@ -532,7 +532,7 @@ export function BookingWizard({ vehicles, services }: Props) {
 
           <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
             <a
-              href={`https://wa.me/250784129579?text=${waText}`}
+              href={`https://wa.me/250781782882?text=${waText}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#059669] px-6 py-3 text-sm font-extrabold text-white shadow-sm transition-all"

@@ -53,7 +53,7 @@ const ATTRACTION_VISUALS: Record<string, AttractionVisualTheme> = {
 export default async function TravelRwandaPage() {
   const { dict } = await getServerDictionary();
   const t = dict.travelRwanda;
-  const whatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(
+  const whatsappUrl = `https://wa.me/250781782882?text=${encodeURIComponent(
     t.whatsappGreeting
   )}`;
 

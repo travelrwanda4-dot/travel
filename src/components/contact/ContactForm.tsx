@@ -147,11 +147,11 @@ export function ContactForm() {
   };
 
   const getWhatsAppFollowupLink = () => {
-    if (!successData) return "https://wa.me/250784129579";
+    if (!successData) return "https://wa.me/250781782882";
     const text = encodeURIComponent(
       `${f.whatsappFollowup.greeting}\n\n${f.whatsappFollowup.introPrefix}${successData.referenceCode}${f.whatsappFollowup.forWord}${successData.submittedName}.\n\n${f.whatsappFollowup.previewLabel}"${successData.message.slice(0, 110)}..."\n\n${f.whatsappFollowup.closing}`
     );
-    return `https://wa.me/250784129579?text=${text}`;
+    return `https://wa.me/250781782882?text=${text}`;
   };
 
   if (successData) {

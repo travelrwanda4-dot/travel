@@ -13,7 +13,7 @@ export async function Footer() {
   ]);
   const phonePrimary = settings.phonePrimary?.trim() || dict.common.phonePrimary;
   const phoneSecondary = settings.phoneSecondary?.trim() || dict.common.phoneSecondary;
-  const whatsappDigits = (settings.whatsappNumber || "250784129579").replace(/[^\d]/g, "") || "250784129579";
+  const whatsappDigits = (settings.whatsappNumber || "250781782882").replace(/[^\d]/g, "") || "250781782882";
   const locationDisplay = settings.locationDisplay?.trim() || dict.common.locationGahanga;
   const contactEmail = settings.contactEmail?.trim() || "";
   const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(dict.footer.whatsappGreeting)}`;

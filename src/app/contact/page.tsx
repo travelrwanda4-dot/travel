@@ -31,8 +31,8 @@ export default async function ContactPage() {
   const phonePrimary = settings.phonePrimary?.trim() || "+250 784 129 579";
   const phoneSecondary = settings.phoneSecondary?.trim() || "+250 781 782 882";
   const whatsappDigits =
-    (settings.whatsappNumber || "250784129579").replace(/[^\d]/g, "") ||
-    "250784129579";
+    (settings.whatsappNumber || "250781782882").replace(/[^\d]/g, "") ||
+    "250781782882";
   const contactEmail = settings.contactEmail?.trim() || "";
   const locationDisplay = settings.locationDisplay?.trim() || c.operationsHubAddress;
   const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(c.whatsappGreeting)}`;

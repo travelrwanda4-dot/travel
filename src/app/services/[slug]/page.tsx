@@ -159,7 +159,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                 </Link>
 
                 <a
-                  href={`https://wa.me/250784129579?text=${waText}`}
+                  href={`https://wa.me/250781782882?text=${waText}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl bg-[#063726] hover:bg-[#042419] border border-[#10B981]/45 px-6 py-4 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white transition-all"
@@ -273,7 +273,7 @@ export default async function ServiceDetailPage({ params }: Props) {
                 <ArrowRight className="h-4 w-4 stroke-[3] transition-transform group-hover:translate-x-0.5" />
               </Link>
               <a
-                href={`https://wa.me/250784129579?text=${waText}`}
+                href={`https://wa.me/250781782882?text=${waText}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#059669] px-6 py-3.5 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white shadow-md transition-all"

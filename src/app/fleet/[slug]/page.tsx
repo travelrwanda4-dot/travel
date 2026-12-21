@@ -258,7 +258,7 @@ export default async function VehicleDetailPage({ params }: Props) {
 
             <div className="text-center pt-2">
               <a
-                href={`https://wa.me/250784129579?text=${waText}`}
+                href={`https://wa.me/250781782882?text=${waText}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs font-bold text-[#059669] hover:underline underline-offset-4"

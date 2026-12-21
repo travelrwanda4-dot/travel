@@ -151,7 +151,7 @@ export default async function HomePage() {
 
   const capabilityIcons = [Users, PlaneLanding, MessageSquare];
 
-  const diasporaWhatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(dict.home.diasporaSection.whatsappGreeting)}`;
+  const diasporaWhatsappUrl = `https://wa.me/250781782882?text=${encodeURIComponent(dict.home.diasporaSection.whatsappGreeting)}`;
 
   return (
     <div className="flex flex-col bg-[#F8FAFC]">
@@ -946,7 +946,7 @@ export default async function HomePage() {
               </Link>
 
               <a
-                href="https://wa.me/250784129579?text=Hello%20Travel%20Rwanda%2C%20I%20would%20like%20to%20book%20a%20ride."
+                href="https://wa.me/250781782882?text=Hello%20Travel%20Rwanda%2C%20I%20would%20like%20to%20book%20a%20ride."
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{

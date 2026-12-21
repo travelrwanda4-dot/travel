@@ -827,7 +827,7 @@ export function QuickPlannerForm({ vehicles = [] }: QuickPlannerFormProps) {
 
               <div className="flex flex-wrap items-center gap-3">
                 <a
-                  href={`https://wa.me/250784129579?text=${whatsappSummaryText}`}
+                  href={`https://wa.me/250781782882?text=${whatsappSummaryText}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#10B981]/40 bg-[#ECFDF5] px-4 py-2 text-xs font-extrabold text-[#063726] hover:bg-[#D1FAE5] transition-colors"
@@ -877,7 +877,7 @@ export function QuickPlannerForm({ vehicles = [] }: QuickPlannerFormProps) {
 
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <a
-                    href={`https://wa.me/250784129579?text=${whatsappSummaryText}`}
+                    href={`https://wa.me/250781782882?text=${whatsappSummaryText}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 rounded-xl bg-[#063726] hover:bg-[#042419] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-[#FACC15] shadow-sm transition-colors"
@@ -1189,7 +1189,7 @@ export function QuickPlannerForm({ vehicles = [] }: QuickPlannerFormProps) {
                     </button>
 
                     <a
-                      href={`https://wa.me/250784129579?text=${whatsappSummaryText}`}
+                      href={`https://wa.me/250781782882?text=${whatsappSummaryText}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#10B981]/40 bg-white px-5 text-xs font-extrabold uppercase tracking-wider text-[#063726] hover:bg-emerald-50 transition-colors"

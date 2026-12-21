@@ -287,7 +287,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   locationDisplay: "Kicukiro, Gahanga Center, Rwanda",
   phonePrimary: "+250 784 129 579",
   phoneSecondary: "+250 781 782 882",
-  whatsappNumber: "250784129579",
+  whatsappNumber: "250781782882",
   contactEmail: "", // Explicitly unconfigured per instructions
   policiesApproved: false, // Flagged for owner approval
   demoModeActive: true, // For development and demonstration preview

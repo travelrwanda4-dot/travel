@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AboutPage() {
   const { dict } = await getServerDictionary();
   const standardIcons = [CheckCircle2, Clock, ShieldCheck, Compass];
-  const whatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(dict.about.whatsappGreeting)}`;
+  const whatsappUrl = `https://wa.me/250781782882?text=${encodeURIComponent(dict.about.whatsappGreeting)}`;
 
   return (
     <div className="bg-[#F8FAFC] min-h-screen text-[#0F172A]">

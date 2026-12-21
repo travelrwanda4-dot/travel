@@ -22,7 +22,7 @@ export default async function FleetPage() {
     repository.getVehicles({ onlyPublished: true }),
     repository.getCategories(),
   ]);
-  const whatsappUrl = `https://wa.me/250784129579?text=${encodeURIComponent(dict.fleet.convoyCard.whatsappGreeting)}`;
+  const whatsappUrl = `https://wa.me/250781782882?text=${encodeURIComponent(dict.fleet.convoyCard.whatsappGreeting)}`;
 
   return (
     <div className="bg-[#F8FAFC] min-h-screen">
