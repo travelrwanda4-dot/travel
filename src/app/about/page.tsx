@@ -266,13 +266,6 @@ export default async function AboutPage() {
                   >
                     {dict.common.phonePrimary}
                   </a>
-                  {dict.about.closingBodyOr}
-                  <a
-                    href="tel:+250781782882"
-                    className="font-bold text-white hover:text-[#FACC15] transition-colors"
-                  >
-                    {dict.common.phoneSecondary}
-                  </a>
                   {dict.about.closingBodyAfter}
                 </p>
               </div>

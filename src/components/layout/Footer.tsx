@@ -11,9 +11,8 @@ export async function Footer() {
     getServerDictionary(),
     repository.getSettings(),
   ]);
-  const phonePrimary = settings.phonePrimary?.trim() || dict.common.phonePrimary;
-  const phoneSecondary = settings.phoneSecondary?.trim() || dict.common.phoneSecondary;
-  const whatsappDigits = (settings.whatsappNumber || "250781782882").replace(/[^\d]/g, "") || "250781782882";
+  const phonePrimary = "+250 781 782 882";
+  const whatsappDigits = "250781782882";
   const locationDisplay = settings.locationDisplay?.trim() || dict.common.locationGahanga;
   const contactEmail = settings.contactEmail?.trim() || "";
   const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(dict.footer.whatsappGreeting)}`;
@@ -188,21 +187,6 @@ export async function Footer() {
                   <Phone style={{ color: "#FACC15" }} className="h-4 w-4 shrink-0" />
                   <span>{phonePrimary}</span>
                 </a>
-                {phoneSecondary && (
-                  <a
-                    href={`tel:${phoneSecondary.replace(/\s+/g, "")}`}
-                    style={{
-                      color: "#FFFFFF",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "12px",
-                    }}
-                    className="text-white hover:opacity-80 transition-opacity"
-                  >
-                    <Phone style={{ color: "#FACC15" }} className="h-4 w-4 shrink-0" />
-                    <span>{phoneSecondary}</span>
-                  </a>
-                )}
                 {contactEmail && (
                   <a
                     href={`mailto:${contactEmail}`}

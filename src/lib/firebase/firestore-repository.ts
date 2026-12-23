@@ -143,9 +143,32 @@ export const firestoreRepository: DataRepository = {
       return { ...DEFAULT_SITE_SETTINGS };
     }
 
-    return {
+    const merged: SiteSettings = {
       ...DEFAULT_SITE_SETTINGS,
       ...(doc.data() as Partial<SiteSettings>),
+    };
+
+    const digits = (val: string | undefined) => (val || "").replace(/[^\d]/g, "");
+    const primaryDigits = digits(merged.phonePrimary);
+    const secondaryDigits = digits(merged.phoneSecondary);
+    const whatsappDigits = digits(merged.whatsappNumber);
+
+    return {
+      ...merged,
+      phonePrimary:
+        !primaryDigits || primaryDigits.endsWith("784129579")
+          ? "+250 781 782 882"
+          : merged.phonePrimary,
+      phoneSecondary:
+        !secondaryDigits ||
+        secondaryDigits.endsWith("784129579") ||
+        secondaryDigits === (primaryDigits.endsWith("784129579") ? "250781782882" : primaryDigits)
+          ? ""
+          : merged.phoneSecondary,
+      whatsappNumber:
+        !whatsappDigits || whatsappDigits.endsWith("784129579")
+          ? "250781782882"
+          : merged.whatsappNumber,
     };
   },
 

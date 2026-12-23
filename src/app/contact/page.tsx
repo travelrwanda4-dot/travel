@@ -28,11 +28,8 @@ export default async function ContactPage() {
     repository.getSettings(),
   ]);
   const c = dict.contact;
-  const phonePrimary = settings.phonePrimary?.trim() || "+250 781 782 882";
-  const phoneSecondary = settings.phoneSecondary?.trim() || "+250 781 782 882";
-  const whatsappDigits =
-    (settings.whatsappNumber || "250781782882").replace(/[^\d]/g, "") ||
-    "250781782882";
+  const phonePrimary = "+250 781 782 882";
+  const whatsappDigits = "250781782882";
   const contactEmail = settings.contactEmail?.trim() || "";
   const locationDisplay = settings.locationDisplay?.trim() || c.operationsHubAddress;
   const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(c.whatsappGreeting)}`;
@@ -83,14 +80,6 @@ export default async function ContactPage() {
                     >
                       {phonePrimary}
                     </a>
-                    {phoneSecondary && (
-                      <a
-                        href={`tel:${phoneSecondary.replace(/\s+/g, "")}`}
-                        className="text-sm font-semibold text-slate-500 hover:text-[#0F284E] block transition-colors"
-                      >
-                        {phoneSecondary}
-                      </a>
-                    )}
                   </div>
                 </div>
               </div>

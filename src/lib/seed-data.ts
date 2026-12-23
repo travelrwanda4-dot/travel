@@ -266,7 +266,7 @@ export const COMPANY_INVOICE_DETAILS = {
   address: "Kicukiro, Gahanga Center, Kigali - Rwanda",
   tin: "120 488 950",
   phonePrimary: "+250 781 782 882",
-  phoneSecondary: "+250 781 782 882",
+  phoneSecondary: "",
   email: "info@travelrwanda.rw",
   website: "www.travelrwanda.rw",
   bankName: "Bank of Kigali (BK)",
@@ -286,7 +286,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   corePromise: "Arrive with confidence. Travel in comfort.",
   locationDisplay: "Kicukiro, Gahanga Center, Rwanda",
   phonePrimary: "+250 781 782 882",
-  phoneSecondary: "+250 781 782 882",
+  phoneSecondary: "",
   whatsappNumber: "250781782882",
   contactEmail: "", // Explicitly unconfigured per instructions
   policiesApproved: false, // Flagged for owner approval

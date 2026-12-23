@@ -12,7 +12,10 @@ export function HeaderActions({
   phonePrimary?: string;
 }) {
   const { dict } = useI18n();
-  const displayPhone = phonePrimary?.trim() || dict.common.phonePrimary;
+  const rawPhone = phonePrimary?.trim() || dict.common.phonePrimary;
+  const displayPhone = rawPhone.replace(/[^\d]/g, "").endsWith("784129579")
+    ? "+250 781 782 882"
+    : rawPhone;
   const telHref = `tel:${displayPhone.replace(/\s+/g, "")}`;
 
   return (

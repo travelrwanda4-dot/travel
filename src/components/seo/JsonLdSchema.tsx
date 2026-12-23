@@ -20,7 +20,13 @@ export async function JsonLdSchema({ locale }: { locale?: Locale } = {}) {
     description: dict.metadata.jsonLdDescription,
     url: siteUrl,
     inLanguage: activeLocale,
-    telephone: [settings.phonePrimary, settings.phoneSecondary].filter(Boolean),
+    telephone: Array.from(
+      new Set(
+        [settings.phonePrimary, settings.phoneSecondary]
+          .filter((p): p is string => Boolean(p && p.trim()))
+          .filter((p) => !p.replace(/[^\d]/g, "").endsWith("784129579"))
+      )
+    ),
     address: {
       "@type": "PostalAddress",
       streetAddress: "Gahanga Center",

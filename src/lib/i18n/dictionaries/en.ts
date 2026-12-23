@@ -9,7 +9,7 @@ export const en: Dictionary = {
     locationRwanda: "Rwanda",
     locationKigaliRwanda: "Kigali · Rwanda",
     phonePrimary: "+250 781 782 882",
-    phoneSecondary: "+250 781 782 882",
+    phoneSecondary: "",
     view: "View",
     book: "Book",
     bookNow: "Book Now",
