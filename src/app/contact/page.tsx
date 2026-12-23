@@ -28,7 +28,7 @@ export default async function ContactPage() {
     repository.getSettings(),
   ]);
   const c = dict.contact;
-  const phonePrimary = settings.phonePrimary?.trim() || "+250 784 129 579";
+  const phonePrimary = settings.phonePrimary?.trim() || "+250 781 782 882";
   const phoneSecondary = settings.phoneSecondary?.trim() || "+250 781 782 882";
   const whatsappDigits =
     (settings.whatsappNumber || "250781782882").replace(/[^\d]/g, "") ||

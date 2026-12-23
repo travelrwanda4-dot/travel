@@ -89,7 +89,7 @@ export function MobileNavDrawer({ navLinks }: { navLinks: NavLinkItem[] }) {
                 onSwitch={() => setMobileMenuOpen(false)}
               />
               <a
-                href="tel:+250784129579"
+                href="tel:+250781782882"
                 className="flex items-center gap-2 text-sm font-bold text-[#0F284E] px-3.5"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D1FAE5] text-[#059669]">

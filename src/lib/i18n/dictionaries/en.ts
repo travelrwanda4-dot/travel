@@ -8,7 +8,7 @@ export const en: Dictionary = {
     locationGahanga: "Kicukiro, Gahanga Center, Rwanda",
     locationRwanda: "Rwanda",
     locationKigaliRwanda: "Kigali · Rwanda",
-    phonePrimary: "+250 784 129 579",
+    phonePrimary: "+250 781 782 882",
     phoneSecondary: "+250 781 782 882",
     view: "View",
     book: "Book",
@@ -136,7 +136,7 @@ export const en: Dictionary = {
       "Discover Travel Rwanda — Transport Services headquartered in Kicukiro, Gahanga Center. Explore our fleet standards, transparent booking ethos, and frequently asked questions.",
     contactTitle: "Contact Us | Travel Rwanda — Kicukiro, Gahanga Center",
     contactDescription:
-      "Contact Travel Rwanda — Transport Services in Kicukiro, Gahanga Center. Call +250 784 129 579 or send a direct message for airport transfers and car rentals.",
+      "Contact Travel Rwanda — Transport Services in Kicukiro, Gahanga Center. Call +250 781 782 882 or send a direct message for airport transfers and car rentals.",
     bookingTitle: "Plan Your Journey | Travel Rwanda Transport Booking",
     bookingDescription:
       "Submit your journey request for car rentals, Kigali airport transfers, and event transport in Rwanda. Fast confirmation and quotes.",
@@ -1080,7 +1080,7 @@ export const en: Dictionary = {
       customerEmailLabel: "Email Address *",
       customerEmailPlaceholder: "e.g. name@example.com",
       customerPhoneLabel: "WhatsApp / Phone *",
-      customerPhonePlaceholder: "e.g. +250 784 129 579, +1 415...",
+      customerPhonePlaceholder: "e.g. +250 781 782 882, +1 415...",
       preferredContactLabel: "Preferred Contact Method",
       contactOptions: {
         whatsappRecommended: "WhatsApp (Recommended)",
@@ -1191,7 +1191,7 @@ export const en: Dictionary = {
       "All submitted enquiry records are stored in secure access-controlled databases with strict server-side authorization. We do not sell, rent, or trade your contact information to third-party marketing services.",
     s5Title: "5. Contact Us",
     s5Body:
-      "For questions regarding this privacy policy or to request data removal, reach us at +250 784 129 579 or visit our office at Kicukiro, Gahanga Center, Rwanda.",
+      "For questions regarding this privacy policy or to request data removal, reach us at +250 781 782 882 or visit our office at Kicukiro, Gahanga Center, Rwanda.",
   },
 
   terms: {
@@ -1234,7 +1234,7 @@ export const en: Dictionary = {
     serverErrorEnquiry:
       "Server error processing enquiry. Please try again or WhatsApp us directly.",
     serverErrorContact:
-      "Failed to send message. Please reach us directly at +250 784 129 579.",
+      "Failed to send message. Please reach us directly at +250 781 782 882.",
     enquiryValidation: {
       invalidIdempotency: "Invalid idempotency token",
       serviceType: "Please select a valid transport service",

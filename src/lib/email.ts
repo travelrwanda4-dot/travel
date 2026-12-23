@@ -258,7 +258,7 @@ export function buildEnquiryEmails(
             </div>
             <p style="margin-bottom:6px;">${escapeHtml(em.custQuestions)}</p>
             <p style="margin:0;font-size:13px;color:#475569;">
-              ${escapeHtml(em.custPhoneLabel)} <strong>+250 784 129 579</strong> / <strong>+250 781 782 882</strong><br/>
+              ${escapeHtml(em.custPhoneLabel)} <strong>+250 781 782 882</strong><br/>
               ${escapeHtml(em.custLocationLabel)}
             </p>
           </div>
@@ -278,7 +278,7 @@ export function buildEnquiryEmails(
       `${em.contactMessageLabel}`,
       messageBody,
       ``,
-      `${em.custPhoneLabel} +250 784 129 579 / +250 781 782 882`,
+      `${em.custPhoneLabel} +250 781 782 882`,
     ].join("\n");
 
     return {
@@ -539,7 +539,7 @@ export function buildEnquiryEmails(
           </ul>
           <p style="font-size:14px;">${escapeHtml(em.custQuestions)}</p>
           <p style="font-size:13px;margin-bottom:0;color:#475569;">
-            ${escapeHtml(em.custPhoneLabel)} <strong>+250 784 129 579</strong> / <strong>+250 781 782 882</strong><br/>
+            ${escapeHtml(em.custPhoneLabel)} <strong>+250 781 782 882</strong><br/>
             ${escapeHtml(em.custLocationLabel)}
           </p>
         </div>
@@ -562,7 +562,7 @@ export function buildEnquiryEmails(
     `- ${em.custPickupLabel} ${enquiry.pickupLocation}${em.custOnWord}${enquiry.pickupDate} (${enquiry.pickupTime})`,
     `- ${em.custPassengersLabel} ${enquiry.passengerCount}`,
     ``,
-    `${em.custPhoneLabel} +250 784 129 579 / +250 781 782 882`,
+    `${em.custPhoneLabel} +250 781 782 882`,
   ].join("\n");
 
   return {

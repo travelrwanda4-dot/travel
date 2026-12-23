@@ -265,7 +265,7 @@ export const COMPANY_INVOICE_DETAILS = {
   descriptor: "Licensed VIP Chauffeur, Airport Transfers & Fleet Hire",
   address: "Kicukiro, Gahanga Center, Kigali - Rwanda",
   tin: "120 488 950",
-  phonePrimary: "+250 784 129 579",
+  phonePrimary: "+250 781 782 882",
   phoneSecondary: "+250 781 782 882",
   email: "info@travelrwanda.rw",
   website: "www.travelrwanda.rw",
@@ -285,7 +285,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   brandTagline: "Travel with Comfort. Travel with Us!",
   corePromise: "Arrive with confidence. Travel in comfort.",
   locationDisplay: "Kicukiro, Gahanga Center, Rwanda",
-  phonePrimary: "+250 784 129 579",
+  phonePrimary: "+250 781 782 882",
   phoneSecondary: "+250 781 782 882",
   whatsappNumber: "250781782882",
   contactEmail: "", // Explicitly unconfigured per instructions

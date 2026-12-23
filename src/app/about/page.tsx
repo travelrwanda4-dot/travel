@@ -261,7 +261,7 @@ export default async function AboutPage() {
                 <p className="text-base text-slate-200 leading-[1.75]">
                   {dict.about.closingBodyBefore}
                   <a
-                    href="tel:+250784129579"
+                    href="tel:+250781782882"
                     className="font-bold text-[#FACC15] hover:underline underline-offset-4"
                   >
                     {dict.common.phonePrimary}

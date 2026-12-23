@@ -8,7 +8,7 @@ export const fr: Dictionary = {
     locationGahanga: "Kicukiro, Centre de Gahanga, Rwanda",
     locationRwanda: "Rwanda",
     locationKigaliRwanda: "Kigali · Rwanda",
-    phonePrimary: "+250 784 129 579",
+    phonePrimary: "+250 781 782 882",
     phoneSecondary: "+250 781 782 882",
     view: "Voir",
     book: "Réserver",
@@ -136,7 +136,7 @@ export const fr: Dictionary = {
       "Découvrez Travel Rwanda — Services de transport basé à Kicukiro, Centre de Gahanga. Nos standards, notre éthique de tarification transparente et nos questions fréquentes.",
     contactTitle: "Contact | Travel Rwanda — Kicukiro, Centre de Gahanga",
     contactDescription:
-      "Contactez Travel Rwanda à Kicukiro, Centre de Gahanga. Appelez le +250 784 129 579 ou envoyez un message direct pour un transfert aéroport ou une location.",
+      "Contactez Travel Rwanda à Kicukiro, Centre de Gahanga. Appelez le +250 781 782 882 ou envoyez un message direct pour un transfert aéroport ou une location.",
     bookingTitle: "Planifier votre trajet | Réservation Travel Rwanda",
     bookingDescription:
       "Envoyez votre demande de location, transfert aéroport de Kigali ou transport événementiel au Rwanda. Confirmation rapide et devis clair.",
@@ -1084,7 +1084,7 @@ export const fr: Dictionary = {
       customerEmailLabel: "Adresse e-mail *",
       customerEmailPlaceholder: "ex. nom@exemple.com",
       customerPhoneLabel: "WhatsApp / Téléphone *",
-      customerPhonePlaceholder: "ex. +250 784 129 579, +33 6...",
+      customerPhonePlaceholder: "ex. +250 781 782 882, +33 6...",
       preferredContactLabel: "Moyen de contact préféré",
       contactOptions: {
         whatsappRecommended: "WhatsApp (Recommandé)",
@@ -1196,7 +1196,7 @@ export const fr: Dictionary = {
       "Toutes les demandes soumises sont stockées sur des systèmes sécurisés à accès restreint côté serveur. Nous ne vendons, ne louons ni ne cédons jamais vos coordonnées à des tiers publicitaires.",
     s5Title: "5. Nous contacter",
     s5Body:
-      "Pour toute question relative à cette politique ou pour demander la suppression de vos données, appelez le +250 784 129 579 ou rendez-vous à Kicukiro, Centre de Gahanga, Rwanda.",
+      "Pour toute question relative à cette politique ou pour demander la suppression de vos données, appelez le +250 781 782 882 ou rendez-vous à Kicukiro, Centre de Gahanga, Rwanda.",
   },
 
   terms: {
@@ -1238,7 +1238,7 @@ export const fr: Dictionary = {
     serverErrorEnquiry:
       "Erreur serveur lors du traitement de la demande. Réessayez ou contactez-nous sur WhatsApp.",
     serverErrorContact:
-      "Impossible d’envoyer le message. Joignez-nous directement au +250 784 129 579.",
+      "Impossible d’envoyer le message. Joignez-nous directement au +250 781 782 882.",
     enquiryValidation: {
       invalidIdempotency: "Jeton d’idempotence invalide",
       serviceType: "Veuillez sélectionner un service de transport valide",
